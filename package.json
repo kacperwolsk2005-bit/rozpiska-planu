@@ -1,0 +1,9 @@
+{
+  "name": "rozpiska",
+  "private": true,
+  "type": "module",
+  "description": "Rozpiska — planowanie treningów dla podopiecznego",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.13"
+  }
+}
