@@ -276,8 +276,8 @@ const EX = {
         return both((sd, sg) => ({ grip: c.clone().add(S.up.clone().multiplyScalar(.07)).add(S.side.clone().multiplyScalar(sg * .035)), u: S.side.clone().multiplyScalar(-sg * .7).add(S.fwd.clone().multiplyScalar(.3)).add(S.up.clone().multiplyScalar(.2)), w: "fwd", hand: "cup", pole: [sg * .2, -1, .1] })); },
       props: S => [{ id: "db", type: "db", r: .1, c: S.dbc, axis: S.up }] }; } },
   "Martwy ciąg": { mus: ["glutes", "hams", "lowback"], ph: ["w górę", "w dół"], dur: [1.5, 2], pose: (t, B) => {
-    const k = sm(t), phi = 58 * (1 - Math.pow(k, 1.25)), barY = L(.225, B.shY - B.R * .985, k), bz = B.midZ;
-    return { anchor: { shoulder: [0, barY + B.R * .985, bz + .035 * (1 - k)] }, pelvis: { pitch: phi * .9 }, torso: { pitch: phi }, head: -phi * .35,
+    const k = sm(t), phi = 58 * (1 - Math.pow(k, 1.25)), bz = B.midZ + .012, barY = L(.225, B.shY - B.R * .97, k), sz = L(bz + .035, .01, k), dz = bz - sz;
+    return { anchor: { shoulder: [0, barY + Math.sqrt(Math.max(.01, (B.R * .975) ** 2 - dz * dz - .0025)), sz] }, pelvis: { pitch: phi * .9 }, torso: { pitch: phi }, head: -phi * .35,
       legs: both((sd, sg) => ({ ankle: [sg * .13, B.ankY, B.ankZ], pole: [sg * .25, 0, 1] })),
       arms: S => both((sd, sg) => ({ grip: [sg * .24, barY, bz], w: "med", pole: [sg * .4, 0, -1] })),
       props: () => [{ id: "bar", type: "bar", c: [0, barY, bz] }] }; } },
@@ -497,7 +497,7 @@ function mount(el, name, opts = {}) {
   <div class="anv-m"><i></i>Pracują: ${(ex.mus || []).map(m => MUSPL[m]).join(", ")}</div></div>`;
   const box_ = el.querySelector(".anv-c"), stEl = el.querySelector(".anv-st"), phEl = el.querySelector(".anv-ph"), pp = el.querySelector(".anv-pp");
   box_.appendChild(st.R.domElement); st.R.domElement.style.cssText = "width:100%;height:100%;display:block;touch-action:pan-y";
-  const cam0 = Object.assign({ t: [0, .9, 0], d: 3.7, yaw: 55, pitch: 8 }, ex.cam || {}); let yaw = cam0.yaw, run = !matchMedia("(prefers-reduced-motion: reduce)").matches, t0 = performance.now(), pauseAt = 0, mo = null, lastT = -1;
+  const cam0 = Object.assign({ t: [0, .9, 0], d: 3.7, yaw: 55, pitch: 8 }, ex.cam || {}); let yaw = cam0.yaw, run = true, t0 = performance.now(), pauseAt = 0, mo = null, lastT = -1;
   const cur = st.cur = { el, name, alive: true };
   const setAv = a => { av = a; LS_.set("rozpiska.avatar", a); el.querySelectorAll("[data-av]").forEach(b => b.setAttribute("aria-pressed", b.dataset.av === a)); stEl.textContent = "Wczytywanie…";
     loadModel(a).then(m => { if (!cur.alive || av !== a) return; if (mo) st.scene.remove(mo.root); mo = m; st.scene.add(m.root); setHL(m, name, .42); lastT = -1; stEl.textContent = ""; }).catch(() => { stEl.textContent = "Nie udało się wczytać postaci."; }); };
