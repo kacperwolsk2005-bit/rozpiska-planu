@@ -389,7 +389,7 @@ const EX = {
     return { anchor: { hip: [0, Ab.y + B.Lleg - .006, Ab.z - .02] }, legs: both((sd, sg) => ({ ball: [sg * .12, .12 + B.ballY, .12], fp: a, pole: [sg * .1, 0, 1] })),
       arms: both((sd, sg) => ({ flex: 3, abd: 7, elbow: 8, pr: 90, hand: "bar" })),
       props: S => [{ id: "step", type: "box", m: "iron", s: [.6, .12, .32], c: [0, .06, .01] }, ...dbsAtGrips(S)] }; } },
-  "Pompki": { mus: ["chest", "triceps", "delts"], ph: ["w dół", "w górę"], dur: [1.6, 1.1], cam: { t: [0, .35, -.05], d: 3.3, yaw: 70, pitch: 14 }, pose: (t, B) => {
+  "Pompki": { mus: ["chest", "triceps", "delts"], ph: ["w dół", "w górę"], dur: [1.6, 1.1], cam: { t: [0, .3, 0], d: 4.0, yaw: 70, pitch: 14 }, pose: (t, B) => {
     const k = sm(t), Lb = B.shAnk - .02, ay = .1, sy = L(.03 + B.Rw * .98, .2, k), az = .57 - Math.sqrt(Lb * Lb - (.03 + B.Rw * .98 - ay) ** 2), sz = az + Math.sqrt(Math.max(0, Lb * Lb - (sy - ay) ** 2)), phi = Math.atan2(sz - az, sy - ay) / DEG;
     return { anchor: { shoulder: [0, sy, sz] }, pelvis: { pitch: phi }, torso: { pitch: phi }, head: -20,
       legs: S => both((sd, sg) => ({ ankle: S.hip[sd].clone().sub(S.up.clone().multiplyScalar(B.Lleg * .995)).add(V(-sg * .03, 0, 0)), pole: [0, -1, 0], fr: 10 })),
@@ -405,7 +405,7 @@ const EX = {
     return { anchor: { hip: H }, pelvis: { pitch: phi * .85 }, torso: { pitch: phi }, head: -phi * .35, legs: both((sd, sg) => ({ ankle: [sg * .2, B.ankY, B.ankZ], pole: [sg * .25, 0, 1] })),
       arms: S => { const dv = V(0, -Math.cos(al), Math.sin(al)), c = S.shMid.clone().add(dv.clone().multiplyScalar(B.R * .97)); S.kb = c; S.kbd = dv; return both((sd, sg) => ({ grip: c.clone().add(V(sg * .045, 0, 0)), w: "med", pole: [sg * .3, -1, -.5] })); },
       props: S => [{ id: "kb", type: "kb", c: S.kb, down: S.kbd }] }; } },
-  "Plank": { mus: ["abs", "obliques"], ph: ["trzymaj", "trzymaj"], dur: [2, 2], cam: { t: [0, .3, 0], d: 3.6, yaw: 70, pitch: 14 }, pose: (t, B) => {
+  "Plank": { mus: ["abs", "obliques"], ph: ["trzymaj", "trzymaj"], dur: [2, 2], cam: { t: [0, .3, .02], d: 4.0, yaw: 70, pitch: 14 }, pose: (t, B) => {
     const Lb = B.shAnk - .02, ay = .1, sy = B.Lua + .035 + .006 * t, az = .5 - Math.sqrt(Lb * Lb - (sy - ay) ** 2), phi = Math.atan2(.5 - az, sy - ay) / DEG;
     return { anchor: { shoulder: [0, sy, .5] }, pelvis: { pitch: phi }, torso: { pitch: phi }, head: -15,
       legs: S => both((sd, sg) => ({ ankle: S.hip[sd].clone().sub(S.up.clone().multiplyScalar(B.Lleg * .995)), pole: [0, -1, 0], fr: 10 })),
@@ -534,6 +534,6 @@ function mount(el, name, opts = {}) {
   setAv(av); st.raf = requestAnimationFrame(frame);
   cur.stop = () => { cur.alive = false; cancelAnimationFrame(st.raf); if (mo) st.scene.remove(mo.root); st.props.clear(); };
 }
-function unmount() { if (st.cur && st.cur.stop) st.cur.stop(); st.cur = null; }
+function unmount(el) { if (!st.cur) return; if (el && st.cur.el !== el) return; if (st.cur.stop) st.cur.stop(); st.cur = null; }
 window.RozAnim = { has: n => !!EX[n], list: () => Object.keys(EX), mount, unmount, setBase: b => { BASE = b; }, _EX: EX, _load: loadModel, _st: st, _mp: makeProp, _up: updateProp, _hl: setHL };
 })();
