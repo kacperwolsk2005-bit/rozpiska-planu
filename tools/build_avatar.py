@@ -215,7 +215,7 @@ sel=lambda fn:[f for f in body if sum(fn(i) for i in f)>=len(f)-1]
 make_prim('shirt',sel(in_shirt),offset=0.0055,sm=2,bsm=12)
 make_prim('shorts',sel(in_shorts),offset=0.008,sm=2,bsm=10)
 make_prim('shoes',sel(in_shoe),offset=0.014,sm=14)
-if variant=='trener':
+if False:  # garnitur wylaczony
     s3=heads['spine_03'];yV=heads['spine_02'][1]+0.0;yN=heads['neck_01'][1]
     def in_jacket(v):
         d=dom[v];p=P[v]

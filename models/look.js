@@ -1,5 +1,5 @@
 const LOOKS={
- trener:{skin:0xd9a37f,shirt:0xf2f1ec,shorts:0x23272e,shoes:0xe9e9e9,jacket:0x1b2132,pants:0x1b2132,tie:0x111318,collar:0xf4f4f2,dshoes:0x141518,hair:0x2a1b13,brow:0x2a1b13,stub:0x3a2418,stubA:.75,lips:0xb86e5e},
+ trener:{skin:0xd9a37f,shirt:0xf2f1ec,shorts:0x23272e,shoes:0xe9e9e9,hair:0x2a1b13,brow:0x2a1b13,stub:0x3a2418,stubA:.75,lips:0xb86e5e},
  zwykly:{skin:0xe0b090,shirt:0x2f5d8a,shorts:0x55595f,shoes:0x30343a,hair:0x4a3222,brow:0x4a3222,stub:0,stubA:0,lips:0xc27b6c}
 };
 const SUIT=['jacket','pants','tie','collar','dshoes'],SPORT=['shorts','shoes'];
