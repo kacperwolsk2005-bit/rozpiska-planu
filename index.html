@@ -224,6 +224,20 @@ textarea{resize:vertical;min-height:60px}
 .authbox form{display:flex;flex-direction:column;gap:10px}
 .authbox .err{color:var(--bad);font-size:14px;min-height:1em}
 .code{font:700 30px/1.2 var(--cond);letter-spacing:2px;text-align:center;background:var(--sunk);border-radius:12px;padding:14px;margin:10px 0;user-select:all}
+details.anim{margin:-2px 0 8px;font-size:14px}
+details.anim summary{cursor:pointer;font-weight:600;color:var(--focus)}
+.anv{margin-top:8px;max-width:560px;background:var(--sunk);border:1px solid var(--line2);border-radius:14px;padding:10px}
+.anv-top,.anv-bot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.anv-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.anv-seg button{border:0;background:var(--card);padding:6px 10px;font:600 13px var(--sans);color:var(--ink2);cursor:pointer}
+.anv-seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.anv-st{margin-left:auto;font-size:12px;color:var(--ink3)}
+.anv-c{width:100%;aspect-ratio:4/3;margin:8px 0;border-radius:10px;background:linear-gradient(#f7f8fa,#e6e9ee);overflow:hidden;cursor:grab}
+.anv-bot button{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:5px 10px;font:600 13px var(--sans);color:var(--ink);cursor:pointer;min-width:36px}
+.anv-ph{font:700 15px var(--cond);text-transform:none;color:var(--ink);min-width:70px}
+.anv-sp{flex:1}
+.anv-m{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;color:var(--ink2)}
+.anv-m i{width:11px;height:11px;border-radius:3px;background:#EF9F27;flex:none}
 details.vid{margin:-2px 0 8px;font-size:14px}
 details.vid summary{cursor:pointer;font-weight:600;color:var(--focus)}
 .vbox{aspect-ratio:16/9;margin-top:8px;border-radius:12px;overflow:hidden;background:#000;max-width:560px}
@@ -497,11 +511,26 @@ function embedURL(u) {
   } catch {}
   return null;
 }
+const ANIMEX = ["Przysiad ze sztangą", "Przysiad goblet", "Martwy ciąg", "Martwy ciąg rumuński", "Wyciskanie sztangi leżąc", "Wyciskanie hantli leżąc", "Wyciskanie żołnierskie", "Wyciskanie hantli nad głowę", "Wiosłowanie sztangą", "Wiosłowanie hantlem", "Podciąganie na drążku", "Ściąganie drążka do klatki", "Bułgarski przysiad", "Wykroki", "Hip thrust", "Uginanie nóg siedząc", "Uginanie nóg leżąc", "Prostowanie ramion nad głową", "Prostowanie ramion na wyciągu", "Uginanie ramion z hantlami", "Wspięcia na palce", "Pompki", "Face pull", "Kettlebell swing", "Plank", "Prasa nożna", "Wyprosty nóg na maszynie", "Rozpiętki na wyciągu", "Dipy", "Spacer farmera", "Plank boczny", "Dead bug", "Pallof press"];
+const animName = name => { const n = (name || "").trim().toLowerCase(); return ANIMEX.find(k => k.toLowerCase() === n) || null; };
+function animHTML(name) { const k = animName(name); return k ? `<details class="anim"><summary>▶ Animacja ruchu</summary><div class="abox" data-ex="${esc(k)}"></div></details>` : ""; }
+let animLoad = null;
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+function ensureAnim() { if (!animLoad) animLoad = (window.THREE ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js")).then(() => THREE.GLTFLoader ? 0 : loadScript("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js")).then(() => loadScript("anim.js?v=1")).catch(e => { animLoad = null; throw e; }); return animLoad; }
+function bindAnims(root = document) {
+  $$("details.anim", root).forEach(d => d.ontoggle = () => {
+    const b = $(".abox", d);
+    if (d.open) { $$("details.anim[open]").forEach(o => { if (o !== d) o.open = false; }); b.innerHTML = `<div class="anv-m">Wczytywanie animacji…</div>`;
+      ensureAnim().then(() => { if (d.open) window.RozAnim.mount(b, b.dataset.ex); }).catch(() => { b.innerHTML = `<div class="anv-m">Nie udało się wczytać animacji. Sprawdź internet i otwórz ponownie.</div>`; }); }
+    else { if (window.RozAnim && b.querySelector(".anv")) window.RozAnim.unmount(); b.innerHTML = ""; }
+  });
+}
 function vidHTML(name) {
   const e = embedURL(vidFor(name)); if (!e) return "";
   return `<details class="vid"><summary>▶ Zobacz technikę</summary><div class="vbox" data-src="${esc(e)}"></div></details>`;
 }
 function bindVids(root = document) {
+  bindAnims(root);
   $$("details.vid", root).forEach(d => d.ontoggle = () => { const b = $(".vbox", d); if (d.open && !b.firstChild) b.innerHTML = `<iframe src="${b.dataset.src}" title="Film z techniką" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>`; if (!d.open) b.innerHTML = ""; });
 }
 function setAuth(r) {
@@ -1049,7 +1078,7 @@ function exLogHTML(i, e) {
   const wPh = num(i.weight) !== null ? fmt(num(i.weight), 2) : "kg", rPh = num(i.reps) !== null ? String(num(i.reps)) : (i.reps || ""), x = exInfo(i.name);
   return `<div class="lex" style="--ic:var(--t-sila)"><b>${esc(i.name || "Ćwiczenie")}</b>
     <div class="plan">Plan: ${esc(itemPlanText(i)) || "–"}${i.note ? ". " + esc(i.note) : ""}</div>
-    ${vidHTML(i.name)}
+    ${animHTML(i.name)}${vidHTML(i.name)}
     ${x ? `<details><summary>Technika</summary><ul>${x.c.map(c => `<li>${esc(c)}</li>`).join("")}</ul><div>Uważaj na: ${esc(x.e)}</div></details>` : ""}
     <div class="sets"><span></span><span class="h">Ciężar (kg)</span><span class="h">Powtórzenia</span><span></span>
       ${e.sets.map((s, k) => `<span class="sn">Seria ${k + 1}</span>
@@ -1171,7 +1200,7 @@ function renderKnowledge(v) {
   else {
     const q = S.kq.trim().toLowerCase(), list = Object.entries(EXLIB).filter(([k, x]) => !q || k.toLowerCase().includes(q) || x.m.includes(q));
     content = `<input type="search" class="exsearch" id="kq" placeholder="Szukaj ćwiczenia albo mięśnia, np. pośladki" value="${esc(S.kq)}" aria-label="Szukaj ćwiczenia">
-      <div class="kgrid">${list.map(([k, x]) => `<article class="kcard exc"><h4>${esc(k)}</h4><div class="mus">Mięśnie: ${esc(x.m)}</div><ul>${x.c.map(c => `<li>${esc(c)}</li>`).join("")}</ul><div class="err">Uważaj na: ${esc(x.e)}</div>${vidHTML(k)}${x.w ? `<div class="rule small">${esc(x.w)}</div>` : ""}${srcHTML(EXSRC[k] || [])}</article>`).join("") || `<div class="empty">Nic nie pasuje do „${esc(S.kq)}”.</div>`}</div>`;
+      <div class="kgrid">${list.map(([k, x]) => `<article class="kcard exc"><h4>${esc(k)}</h4><div class="mus">Mięśnie: ${esc(x.m)}</div><ul>${x.c.map(c => `<li>${esc(c)}</li>`).join("")}</ul><div class="err">Uważaj na: ${esc(x.e)}</div>${animHTML(k)}${vidHTML(k)}${x.w ? `<div class="rule small">${esc(x.w)}</div>` : ""}${srcHTML(EXSRC[k] || [])}</article>`).join("") || `<div class="empty">Nic nie pasuje do „${esc(S.kq)}”.</div>`}</div>`;
   }
   v.innerHTML = `<p class="know-lead">Co według aktualnych badań działa w treningu siłowym i biegowym. Pod każdą kartą jest źródło. To ogólne zasady: przy bólu, chorobie albo kontuzji decyduje lekarz lub fizjoterapeuta.</p>
     <div class="subnav" id="ksub">${tabs.map(([k, l]) => `<button data-kv="${k}" aria-pressed="${S.kv === k}">${l}</button>`).join("")}</div>${content}`;
@@ -1227,7 +1256,7 @@ function saveWeekAsTemplate(ws, monday) {
 function showDlg(html) { const d = $("#dlg"); d.innerHTML = html; $$("[data-close]", d).forEach(x => x.onclick = closeDlg); if (!d.open) d.showModal(); Tour.reattach(); }
 function closeDlg() { const d = $("#dlg"); if (d.open) d.close(); Tour.reattach(); }
 $("#dlg").addEventListener("click", e => { if (e.target === $("#dlg") && !Tour.on) closeDlg(); });
-$("#dlg").addEventListener("close", () => Tour.reattach());
+$("#dlg").addEventListener("close", () => { Tour.reattach(); if (window.RozAnim) window.RozAnim.unmount(); });
 function openNewPlan(withTemplate) {
   if (!requireLogin(() => openNewPlan(withTemplate))) return;
   showDlg(`<div class="dlg"><header><h2>Nowy plan</h2><button class="btn ghost" data-close aria-label="Zamknij">✕</button></header>
@@ -1332,7 +1361,7 @@ const Tour = {
         s.push({ t: "Karta treningu", p: "Każdy trening to karta z nazwą i skrótem planu, np. „4×6 · 70 kg”, czyli 4 serie po 6 powtórzeń z 70 kg. Stuknięcie w kółko szybko odhacza trening bez szczegółów.", el: () => $(`.wcard[data-w="${w.id}"]`), before: () => showW(w) });
         if (w.items?.some(i => i.kind === "ex")) {
           s.push({ t: "Wpisuj każdą serię", p: "W każdym wierszu wpisz ciężar i liczbę powtórzeń, które faktycznie zrobiłeś. Szare liczby to tylko podpowiedź z planu. Przy ćwiczeniach z masą ciała zostaw ciężar pusty.", el: ".lex .sets", inDlg: true, before: () => { openLog(w); Tour.openedDlg = true; } });
-          s.push({ t: "Szybciej i więcej serii", p: "„Uzupełnij resztę jak w 1. serii” przepisze pierwszą serię do pozostałych. „+ Seria” doda kolejną, a ✕ usunie zbędną. „Technika” pokazuje wskazówki, a „▶ Zobacz technikę” film od trenera, jeśli go dodał.", el: () => $(".lex .row"), inDlg: true });
+          s.push({ t: "Szybciej i więcej serii", p: "„Uzupełnij resztę jak w 1. serii” przepisze pierwszą serię do pozostałych. „+ Seria” doda kolejną, a ✕ usunie zbędną. „Technika” pokazuje wskazówki, „▶ Animacja ruchu” – ruch na modelu 3D (do wyboru Trener albo Zwykły człowiek), a „▶ Zobacz technikę” film od trenera, jeśli go dodał.", el: () => $(".lex .row"), inDlg: true });
         }
         s.push({ t: "Jak ciężko było?", p: "Wybierz od 1 do 10, jak ciężki był cały trening: 7 to konkretnie, ale z zapasem, 9 to prawie maksimum. W notatce napisz trenerowi, jeśli coś bolało.", el: "#lRpe", inDlg: true, before: () => { if (!$("#dlg").open) { openLog(w); Tour.openedDlg = true; } } });
         s.push({ t: "Zapisz i odhacz", p: "Ten przycisk zapisuje wpis i odhacza trening, a trener od razu go widzi. Wpis poprawisz w każdej chwili. Bez internetu wpis wyśle się sam, gdy połączenie wróci.", el: "#lDone", inDlg: true, after: () => { closeDlg(); Tour.openedDlg = false; } });
