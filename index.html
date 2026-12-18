@@ -554,7 +554,7 @@ function bindAuth(root, mode, after) {
       setAuth(r);
       if (r.recovery) await showRecovery(r.recovery, mode === "reset");
       await syncAccount();
-      if (after) after(); else { closeDlg(); if (!S.plan && mine().some(p => !p.local)) await openPlan(mine().find(p => !p.local).id); else render(); }
+      if (after) after(); else { closeDlg(); const nx = Auth.next && myEntry(Auth.next) ? Auth.next : mine().find(p => !p.local)?.id; Auth.next = null; if (!S.plan && nx) await openPlan(nx); else render(); }
       toast(mode === "register" ? "Konto założone. Witaj!" : "Zalogowano.");
       if (!S.plan && !LS.get("rozpiska.tour.coach", false)) setTimeout(() => Tour.start("coach"), 400);
     } catch (x) { err.textContent = x.message === "Failed to fetch" ? "Brak połączenia z internetem." : x.message; btn.disabled = false; }
@@ -587,6 +587,7 @@ function requireLogin(then) {
 /* ===== plany ===== */
 async function openPlan(id, opts = {}) {
   const me = myEntry(id);
+  if (me && !me.local && needLogin()) { Auth.next = id; S.id = null; S.plan = null; S.logs = {}; history.replaceState(null, "", location.pathname); render(); setStatus(); return; }
   S.id = id; S.role = me ? "coach" : "athlete"; S.preview = false; S.exSel = null;
   const c = LS.get("rozpiska.data." + id, null);
   S.plan = c?.plan || null; S.logs = c?.logs || {};
