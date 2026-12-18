@@ -4,6 +4,8 @@ Trener układa treningi w kalendarzu tygodnia (siła, bieganie, cardio, treningi
 Podopieczny odhacza treningi i przy każdym ćwiczeniu wpisuje serie: ciężar i liczbę powtórzeń, a do tego RPE i notatkę.
 Trener od razu to widzi, razem z wykresami postępów (ciężar w ćwiczeniu, kilometry w tygodniu, regularność, tonaż).
 
+W aplikacji jest też interaktywny przewodnik (przycisk „?”) oraz zakładka „Wiedza”: zasady treningu, mity i technika ćwiczeń, ze źródłami.
+
 ## Pliki
 - `index.html` — cała aplikacja (bez budowania)
 - `netlify/functions/api.mjs` — zapis planów i wpisów (Netlify Functions + Netlify Blobs)
