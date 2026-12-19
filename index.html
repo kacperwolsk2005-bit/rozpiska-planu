@@ -516,7 +516,7 @@ const animName = name => { const n = (name || "").trim().toLowerCase(); return A
 function animHTML(name) { const k = animName(name); return k ? `<details class="anim"><summary>▶ Animacja ruchu</summary><div class="abox" data-ex="${esc(k)}"></div></details>` : ""; }
 let animLoad = null;
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
-function ensureAnim() { if (!animLoad) animLoad = (window.THREE ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js")).then(() => THREE.GLTFLoader ? 0 : loadScript("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js")).then(() => loadScript("anim.js?v=5")).catch(e => { animLoad = null; throw e; }); return animLoad; }
+function ensureAnim() { if (!animLoad) animLoad = (window.THREE ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js")).then(() => THREE.GLTFLoader ? 0 : loadScript("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js")).then(() => loadScript("anim.js?v=6")).catch(e => { animLoad = null; throw e; }); return animLoad; }
 function bindAnims(root = document) {
   $$("details.anim", root).forEach(d => d.ontoggle = () => {
     const b = $(".abox", d);

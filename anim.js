@@ -287,11 +287,21 @@ const EX = {
       arms: S => { const c = S.shMid.clone().add(S.fwd.clone().multiplyScalar(.2)).add(S.up.clone().multiplyScalar(-.2)); S.dbc = c;
         return both((sd, sg) => ({ grip: c.clone().add(S.up.clone().multiplyScalar(.07)).add(S.side.clone().multiplyScalar(sg * .035)), u: S.side.clone().multiplyScalar(-sg * .7).add(S.fwd.clone().multiplyScalar(.3)).add(S.up.clone().multiplyScalar(.2)), w: "fwd", hand: "cup", pole: [sg * .2, -1, .1] })); },
       props: S => [{ id: "db", type: "db", r: .1, c: S.dbc, axis: S.up }] }; } },
-  "Martwy ciąg": { mus: ["glutes", "hams", "lowback"], ph: ["w górę", "w dół"], dur: [1.5, 2], pose: (t, B) => {
-    const k = sm(t), phi = 58 * (1 - Math.pow(k, 1.25)), bz = B.midZ + .012, barY = L(.225, B.shY - B.R * .97, k), sz = L(bz + .035, .01, k), dz = bz - sz;
-    return { anchor: { shoulder: [0, barY + Math.sqrt(Math.max(.01, (B.R * .975) ** 2 - dz * dz - .0025)), sz] }, pelvis: { pitch: phi * .9 }, torso: { pitch: phi }, head: -phi * .35,
-      legs: both((sd, sg) => ({ ankle: [sg * .13, B.ankY, B.ankZ], pole: [sg * .25, 0, 1] })),
-      arms: S => { const z = Math.max(bz - .04, S.frontZ(barY) + .016); S.bar = V(0, barY, z); return both((sd, sg) => ({ grip: [sg * .24, barY, z], w: "med", pole: [sg * .4, 0, -1] })); },
+  "Martwy ciąg": { mus: ["glutes", "hams", "lowback"], ph: ["w górę", "w dół"], dur: [1.6, 2], pose: (t, B) => {
+    const k = sm(t), bz = B.midZ + .04, A = V(0, B.ankY, B.ankZ), yTop = B.shY - B.R * .97, yb = L(.225, yTop, k), gap = .02;
+    // goleń tak pochylona, żeby jej przód na wysokości sztangi był za sztangą
+    const shMax = 15 * DEG; let sh = shMax;
+    if (yb > A.y + .02) sh = Math.min(shMax, Math.max(0, Math.atan((bz - gap - .045 - A.z) / (yb - A.y))));
+    sh *= sm(Math.max(0, Math.min(1, (A.y + B.Ls - .03 - yb) / .12)));
+    const K = V(0, A.y + B.Ls * Math.cos(sh), A.z + B.Ls * Math.sin(sh));
+    // barki nad sztangą, biodro z przecięcia okręgów (udo i tułów)
+    const S0 = V(0, yb + B.R * .975, L(bz + .035, A.z + .035, sm(Math.max(0, (k - .45) / .55)))), Lt = B.Lt, Lb = B.Lsh, dv = S0.clone().sub(K), d = Math.min(dv.length(), Lt + Lb - 1e-4);
+    const a = (Lt * Lt - Lb * Lb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, Lt * Lt - a * a)), u = dv.clone().normalize(), P2 = K.clone().addScaledVector(u, a);
+    const H = P2.clone().add(V(0, u.z, -u.y).multiplyScalar(h)); if (H.z > P2.z) H.copy(P2).add(V(0, -u.z, u.y).multiplyScalar(h));
+    const st = S0.clone().sub(H), phi = Math.atan2(st.z, st.y) / DEG - 3;
+    return { anchor: { hip: H }, pelvis: { pitch: phi * .9 }, torso: { pitch: phi }, head: -phi * .35,
+      legs: both((sd, sg) => ({ ankle: [sg * .13, B.ankY, B.ankZ], pole: [sg * .2, 0, 1] })),
+      arms: S => { const z = Math.max(bz, S.frontZ(yb) + .016); S.bar = V(0, yb, z); return both((sd, sg) => ({ grip: [sg * .24, yb, z], w: "med", pole: [sg * .4, 0, -1] })); },
       props: S => [{ id: "bar", type: "bar", c: S.bar }] }; } },
   "Martwy ciąg rumuński": { mus: ["hams", "glutes", "lowback"], ph: ["w dół", "w górę"], dur: [2, 1.4], pose: (t, B) => {
     const k = sm(t), hz = B.ankZ - .02 - .17 * k, K = V(0, B.ankY + B.Ls, B.ankZ), th = Math.asin(Math.min(1, (K.z - hz) / B.Lt)), H = V(0, K.y + B.Lt * Math.cos(th), hz), phi = 72 * k;
