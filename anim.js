@@ -92,6 +92,17 @@ function makeRig(root, gltf) {
     shOff: mid(J.upperarm_l, J.upperarm_r).sub(mid(J.thigh_l, J.thigh_r))
   };
   B.R = B.Lua + B.Lfa + .8 * B.Lh; B.Rw = B.Lua + B.Lfa; B.Lleg = B.Lt + B.Ls; B.Lsh = B.shOff.length(); B.shAnk = B.Lsh + B.Lleg;
+  const RAD = { thigh_l: new Array(12).fill(.06), calf_l: new Array(12).fill(.05) };
+  root.traverse(o => { if (!o.isSkinnedMesh || !["skin", "shorts"].includes(o.userData.part)) return;
+    const g = o.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pos = g.attributes.position, bn = o.skeleton.bones.map(b => b.name), p = V();
+    for (let i = 0; i < pos.count; i++) { let bb = null, bw = 0; for (let k = 0; k < 4; k++) { const w = [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)][k], ix = [si.getX(i), si.getY(i), si.getZ(i), si.getW(i)][k]; if (w > bw) { bw = w; bb = bn[ix]; } }
+      if (!RAD[bb] || bw < .5) continue; p.fromBufferAttribute(pos, i); const h = J[bb], ab = Tl[bb].clone().sub(h), u = p.clone().sub(h).dot(ab) / ab.lengthSq(); if (u < 0 || u > 1) continue;
+      const c = h.clone().addScaledVector(ab, u); if (Math.abs(p.x - c.x) > .045) continue; const bin = Math.min(11, Math.floor(u * 12)); RAD[bb][bin] = Math.max(RAD[bb][bin], p.z - c.z); } });
+  function frontZ(S, y) { let z = -9;
+    for (const sd of ["l", "r"]) { if (!S.knee[sd]) continue; for (const [a, b, bn] of [[S.hip[sd], S.knee[sd], "thigh_l"], [S.knee[sd], S.ank[sd], "calf_l"]]) {
+      const d = b.clone().sub(a), dn = d.clone().normalize(), n = V(0, dn.z, -dn.y).normalize();
+      for (let i = 0; i <= 24; i++) { const u = i / 24, r = RAD[bn][Math.min(11, Math.floor(u * 12))], q = a.clone().addScaledVector(d, u).addScaledVector(n, r); if (Math.abs(q.y - y) < .035) z = Math.max(z, q.z); } } }
+    return z; }
   const HB = {}; for (const sd of ["l", "r"]) { const u = J["middle_01_" + sd].clone().sub(J["hand_" + sd]), len = u.length(); u.normalize(); const w = J["index_01_" + sd].clone().sub(J["pinky_01_" + sd]); w.sub(u.clone().multiplyScalar(w.dot(u))).normalize(); HB[sd] = { u, w, len }; }
 
   function setWorld(b, q) { b.parent.updateMatrixWorld(true); const pq = b.parent.getWorldQuaternion(Q()); b.quaternion.copy(pq.invert().multiply(q)); b.updateMatrixWorld(true); }
@@ -137,7 +148,8 @@ function makeRig(root, gltf) {
     if (an.shoulder) { const sm_ = mid(wpos(bone.upperarm_l), wpos(bone.upperarm_r)); bone.pelvis.position.add(toV(an.shoulder).sub(sm_)); bone.pelvis.updateMatrixWorld(true); }
     root.updateMatrixWorld(true);
     const S = { B, P, T: Tq, up: V(0, 1, 0).applyQuaternion(Tq), fwd: V(0, 0, 1).applyQuaternion(Tq), side: V(1, 0, 0).applyQuaternion(Tq), pUp: V(0, 1, 0).applyQuaternion(P), pFwd: V(0, 0, 1).applyQuaternion(P),
-      sh: { l: wpos(bone.upperarm_l), r: wpos(bone.upperarm_r) }, hip: { l: wpos(bone.thigh_l), r: wpos(bone.thigh_r) }, grip: {}, palm: {}, ank: {} };
+      sh: { l: wpos(bone.upperarm_l), r: wpos(bone.upperarm_r) }, hip: { l: wpos(bone.thigh_l), r: wpos(bone.thigh_r) }, grip: {}, palm: {}, ank: {}, knee: {} };
+    S.frontZ = y => frontZ(S, y);
     S.shMid = mid(S.sh.l, S.sh.r); S.hipMid = mid(S.hip.l, S.hip.r);
     /* nogi */
     const legs = typeof sp.legs === "function" ? sp.legs(S) : (sp.legs || {});
@@ -156,7 +168,7 @@ function makeRig(root, gltf) {
       aim(bone["thigh_" + sd], hip, K, dir("thigh_" + sd)); aim(bone["calf_" + sd], K, A, dir("calf_" + sd));
       if (ls.fr != null || ls.flex != null) { bone["foot_" + sd].quaternion.copy(Rx(ls.fr || 0)); bone["foot_" + sd].updateMatrixWorld(true); }
       else setWorld(bone["foot_" + sd], qm(Y, Rx(ls.fp || 0), Ry(sg * (ls.toe || 0))));
-      S.ank[sd] = wpos(bone["foot_" + sd]);
+      S.ank[sd] = wpos(bone["foot_" + sd]); S.knee[sd] = K.clone();
     }
     /* ręce */
     const arms = typeof sp.arms === "function" ? sp.arms(S) : (sp.arms || {});
@@ -279,13 +291,13 @@ const EX = {
     const k = sm(t), phi = 58 * (1 - Math.pow(k, 1.25)), bz = B.midZ + .012, barY = L(.225, B.shY - B.R * .97, k), sz = L(bz + .035, .01, k), dz = bz - sz;
     return { anchor: { shoulder: [0, barY + Math.sqrt(Math.max(.01, (B.R * .975) ** 2 - dz * dz - .0025)), sz] }, pelvis: { pitch: phi * .9 }, torso: { pitch: phi }, head: -phi * .35,
       legs: both((sd, sg) => ({ ankle: [sg * .13, B.ankY, B.ankZ], pole: [sg * .25, 0, 1] })),
-      arms: S => both((sd, sg) => ({ grip: [sg * .24, barY, bz], w: "med", pole: [sg * .4, 0, -1] })),
-      props: () => [{ id: "bar", type: "bar", c: [0, barY, bz] }] }; } },
+      arms: S => { const z = Math.max(bz - .04, S.frontZ(barY) + .016); S.bar = V(0, barY, z); return both((sd, sg) => ({ grip: [sg * .24, barY, z], w: "med", pole: [sg * .4, 0, -1] })); },
+      props: S => [{ id: "bar", type: "bar", c: S.bar }] }; } },
   "Martwy ciąg rumuński": { mus: ["hams", "glutes", "lowback"], ph: ["w dół", "w górę"], dur: [2, 1.4], pose: (t, B) => {
     const k = sm(t), hz = B.ankZ - .02 - .17 * k, K = V(0, B.ankY + B.Ls, B.ankZ), th = Math.asin(Math.min(1, (K.z - hz) / B.Lt)), H = V(0, K.y + B.Lt * Math.cos(th), hz), phi = 72 * k;
     return { anchor: { hip: H }, pelvis: { pitch: phi * .9 }, torso: { pitch: phi }, head: -phi * .3,
       legs: both((sd, sg) => ({ ankle: [sg * .13, B.ankY, B.ankZ], pole: [sg * .1, 0, 1] })),
-      arms: S => { const bz = L(.13, .09, k); const g = both((sd, sg) => ({ grip: hang(S, sd, sg * .24, bz), w: "med", pole: [sg * .3, 0, -1] })); S.bar = g.l.grip.clone().add(g.r.grip).multiplyScalar(.5); return g; },
+      arms: S => { let bz = L(.12, .09, k), y = hang(S, "l", .24, bz).y; for (let i = 0; i < 3; i++) { bz = Math.max(B.midZ, S.frontZ(y) + .026); y = hang(S, "l", .24, bz).y; } const g = both((sd, sg) => ({ grip: hang(S, sd, sg * .24, bz), w: "med", pole: [sg * .3, 0, -1] })); S.bar = g.l.grip.clone().add(g.r.grip).multiplyScalar(.5); return g; },
       props: S => [{ id: "bar", type: "bar", c: S.bar }] }; } },
   "Wyciskanie sztangi leżąc": { mus: ["chest", "triceps", "delts"], ph: ["w dół", "w górę"], dur: [1.8, 1.2], cam: { t: [0, .62, -.1], d: 3.3, yaw: 70, pitch: 18 }, pose: (t, B) => {
     const k = sm(t);
