@@ -1,4 +1,4 @@
-# Rozpiska — plan treningowy dla podopiecznego
+# Gryf — plan treningowy dla podopiecznego
 
 Trener układa treningi w kalendarzu tygodnia (siła, bieganie, cardio, treningi mieszane) i wysyła podopiecznemu link.
 Podopieczny odhacza treningi i przy każdym ćwiczeniu wpisuje serie: ciężar i liczbę powtórzeń, a do tego RPE i notatkę.

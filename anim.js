@@ -1,4 +1,4 @@
-/* Rozpiska – animacje ćwiczeń (three.js r128 + modele MakeHuman CC0) */
+/* Gryf – animacje ćwiczeń (three.js r128 + modele MakeHuman CC0) */
 (function () {
 "use strict";
 const T3 = THREE, DEG = Math.PI / 180;
