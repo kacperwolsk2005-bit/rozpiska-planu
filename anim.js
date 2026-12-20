@@ -320,7 +320,7 @@ const EX = {
       arms: S => { const z = Math.max(bz, S.frontZ(yb) + .016); S.bar = V(0, yb, z); return both((sd, sg) => ({ grip: [sg * .24, yb, z], w: "med", pole: [sg * .4, 0, -1] })); },
       props: S => [{ id: "bar", type: "bar", c: S.bar }] }; } },
   "Martwy ciąg rumuński": { mus: ["hams", "glutes", "lowback"], ph: ["w dół", "w górę"], dur: [2, 1.4], pose: (t, B) => {
-    const k = sm(t), hz = B.ankZ - .02 - .17 * k, K = V(0, B.ankY + B.Ls, B.ankZ), th = Math.asin(Math.min(1, (K.z - hz) / B.Lt)), H = V(0, K.y + B.Lt * Math.cos(th), hz), phi = 72 * k;
+    const k = sm(t), hz = B.ankZ - .02 - .08 * k, K = V(0, B.ankY + B.Ls * Math.cos(2 * DEG * k), B.ankZ + B.Ls * Math.sin(2 * DEG * k)), th = Math.asin(Math.min(1, (K.z - hz) / B.Lt)), H = V(0, K.y + B.Lt * Math.cos(th), hz), phi = 72 * k;
     return { anchor: { hip: H }, pelvis: { pitch: phi * .9 }, torso: { pitch: phi }, head: -phi * .3,
       legs: both((sd, sg) => ({ ankle: [sg * .13, B.ankY, B.ankZ], pole: [sg * .1, 0, 1] })),
       arms: S => { let bz = L(.12, .09, k), y = hang(S, "l", .24, bz).y; for (let i = 0; i < 3; i++) { bz = Math.max(B.midZ, S.frontZ(y) + .026); y = hang(S, "l", .24, bz).y; } const g = both((sd, sg) => ({ grip: hang(S, sd, sg * .24, bz), w: "med", pole: [sg * .3, 0, -1] })); S.bar = g.l.grip.clone().add(g.r.grip).multiplyScalar(.5); return g; },
@@ -330,16 +330,16 @@ const EX = {
     return { anchor: { hip: [0, .54, .22] }, pelvis: { pitch: -90 }, torso: { pitch: -86 }, head: 4,
       legs: both((sd, sg) => ({ ankle: [sg * .26, B.ankY, .64], pole: [sg * .4, 1, .3] })),
       arms: S => { const sx = S.shMid; const y = L(sx.y + B.R * .93, sx.y + .12, k), z = L(sx.z + .02, sx.z + .13, k); S.bar = V(0, y, z);
-        return both((sd, sg) => ({ grip: [sg * .4, y, z], u: [0, .75, -.66], w: "med", pole: [sg * 1, -1, .35] })); },
+        return both((sd, sg) => ({ grip: [sg * .28, y, z], u: [0, .75, -.66], w: "med", pole: [sg * .55, -1, .75] })); },
       props: S => [{ id: "bench", type: "bench", c: [0, .44, -.1], len: 1.25, dir: "z" }, { id: "bar", type: "bar", c: S.bar }] }; } },
   "Wyciskanie hantli leżąc": { mus: ["chest", "triceps", "delts"], ph: ["w dół", "w górę"], dur: [1.8, 1.2], cam: { t: [0, .62, -.1], d: 3.3, yaw: 70, pitch: 18 }, pose: (t, B) => {
     const k = sm(t);
     return { anchor: { hip: [0, .54, .22] }, pelvis: { pitch: -90 }, torso: { pitch: -86 }, head: 4,
       legs: both((sd, sg) => ({ ankle: [sg * .26, B.ankY, .64], pole: [sg * .4, 1, .3] })),
-      arms: S => { const sx = S.shMid; return both((sd, sg) => ({ grip: [sg * L(.17, .32, k), L(sx.y + B.R * .93, sx.y + .04, k), L(sx.z + .02, sx.z + .08, k)], u: [0, .75, -.66], w: "med", pole: [sg * 1, -1, .35] })); },
+      arms: S => { const sx = S.shMid; return both((sd, sg) => ({ grip: [sg * L(.17, .24, k), L(sx.y + B.R * .93, sx.y + .06, k), L(sx.z + .02, sx.z + .16, k)], u: [0, .75, -.66], w: "med", pole: [sg * .35, -1, 1] })); },
       props: S => [{ id: "bench", type: "bench", c: [0, .44, -.1], len: 1.25, dir: "z" }, ...dbsAtGrips(S)] }; } },
   "Wyciskanie żołnierskie": { mus: ["delts", "triceps"], ph: ["w górę", "w dół"], dur: [1.5, 1.9], cam: { t: [0, 1.12, 0], d: 4.4, yaw: 55, pitch: 6 }, pose: (t, B) => {
-    const k = t, y0 = B.shY + .035, yT = B.shY + B.R * .95, y = L(y0, yT, k), top = B.headTop + .025;
+    const k = t, y0 = B.shY + .035, yT = B.shY + B.R * 1.0, y = L(y0, yT, k), top = B.headTop + .025;
     const pass = sm(Math.max(0, Math.min(1, (y - y0) / .08))) * (1 - sm(Math.max(0, Math.min(1, (y - (top - .03)) / .1))));
     return { anchor: STAND(B), pelvis: { pitch: -2 * pass }, torso: { pitch: -2 - 5 * pass }, head: -16 * pass + 4 * sm(Math.max(0, (k - .85) / .15)), legs: flatLegs(.13, B.ankZ),
       arms: S => { const z0 = S.shMid.z + .13, zT = S.shMid.z + .0, back = sm(Math.max(0, Math.min(1, (y - top) / .1)));
@@ -349,12 +349,12 @@ const EX = {
   "Wyciskanie hantli nad głowę": { mus: ["delts", "triceps"], ph: ["w górę", "w dół"], dur: [1.4, 1.8], cam: { t: [0, 1.12, 0], d: 4.4, yaw: 55, pitch: 6 }, pose: (t, B) => {
     const k = sm(t);
     return { anchor: STAND(B), torso: { pitch: -2 }, legs: flatLegs(.13, B.ankZ),
-      arms: S => { const s = S.shMid; return both((sd, sg) => ({ grip: [sg * L(.24, .15, k), L(s.y + .06, s.y + B.R * .95, k), L(s.z + .05, s.z, k)], u: LV([0, .85, -.5], [0, 1, -.1], k), w: "med", pole: LV([sg * 1, -.6, .2], [sg * 1, 0, 0], k) })); },
+      arms: S => { const s = S.shMid; return both((sd, sg) => ({ grip: [sg * L(.24, .15, k), L(s.y + .06, s.y + B.R * 1.0, k), L(s.z + .05, s.z, k)], u: LV([0, .85, -.5], [0, 1, -.1], k), w: "med", pole: LV([sg * 1, -.6, .2], [sg * 1, 0, 0], k) })); },
       props: S => dbsAtGrips(S) }; } },
   "Wiosłowanie sztangą": { mus: ["lats", "traps", "biceps"], ph: ["w górę", "w dół"], dur: [1.2, 1.8], pose: (t, B) => {
-    const k = sm(t), K = V(0, B.ankY + B.Ls * Math.cos(8 * DEG), B.ankZ + B.Ls * Math.sin(8 * DEG)), hz = -.17, th = Math.asin((K.z - hz) / B.Lt), H = V(0, K.y + B.Lt * Math.cos(th), hz);
-    return { anchor: { hip: H }, pelvis: { pitch: 42 }, torso: { pitch: 48 }, head: -25, legs: both((sd, sg) => ({ ankle: [sg * .14, B.ankY, B.ankZ], pole: [sg * .15, 0, 1] })),
-      arms: S => { const g = both((sd, sg) => { const a = hang(S, sd, sg * .25, S.sh[sd].z + .03), b = S.hipMid.clone().add(S.up.clone().multiplyScalar(.27)).add(S.fwd.clone().multiplyScalar(.16)).add(V(sg * .25, 0, 0)); return { grip: a.lerp(b, k), w: "med", pole: [sg * .35, .4, -1] }; }); S.bar = g.l.grip.clone().add(g.r.grip).multiplyScalar(.5); return g; },
+    const k = sm(t), K = V(0, B.ankY + B.Ls * Math.cos(8 * DEG), B.ankZ + B.Ls * Math.sin(8 * DEG)), hz = -.2, th = Math.asin((K.z - hz) / B.Lt), H = V(0, K.y + B.Lt * Math.cos(th), hz);
+    return { anchor: { hip: H }, pelvis: { pitch: 52 }, torso: { pitch: 58 }, head: -25, legs: both((sd, sg) => ({ ankle: [sg * .14, B.ankY, B.ankZ], pole: [sg * .15, 0, 1] })),
+      arms: S => { const g = both((sd, sg) => { const a = hang(S, sd, sg * .25, S.sh[sd].z + .03, .995), b = S.hipMid.clone().add(S.up.clone().multiplyScalar(.27)).add(S.fwd.clone().multiplyScalar(.16)).add(V(sg * .25, 0, 0)); return { grip: a.lerp(b, k), w: "med", pole: [sg * .35, .4, -1] }; }); S.bar = g.l.grip.clone().add(g.r.grip).multiplyScalar(.5); return g; },
       props: S => [{ id: "bar", type: "bar", c: S.bar }] }; } },
   "Wiosłowanie hantlem": { mus: ["lats", "traps", "biceps"], ph: ["w górę", "w dół"], dur: [1.2, 1.8], cam: { t: [0, .7, .15], d: 3.2, yaw: -65, pitch: 14 }, pose: (t, B) => {
     const k = sm(t);
@@ -365,7 +365,7 @@ const EX = {
         r: { grip: a.lerp(b, k), w: "wfwd", pole: [-.2, 1, -.6] } }; },
       props: S => [{ id: "bench", type: "bench", c: [.18, .42, .2], len: 1.25, dir: "z", h: .42 }, { id: "dbr", type: "db", c: S.grip.r, axis: S.wvec.r }] }; } },
   "Podciąganie na drążku": { mus: ["lats", "biceps", "traps"], ph: ["w górę", "w dół"], dur: [1.3, 1.9], cam: { t: [0, 1.65, 0], d: 4.6, yaw: 40, pitch: 6 }, pose: (t, B) => {
-    const k = sm(t), by = 2.45, sy = L(by - Math.sqrt((B.R * .97) ** 2 - .14 ** 2), by - .13, k);
+    const k = sm(t), by = 2.45, sy = L(by - Math.sqrt((B.R * .99) ** 2 - .14 ** 2), by - .13, k);
     return { anchor: { shoulder: [0, sy, L(.0, -.2, k)] }, pelvis: { pitch: L(0, -9, k) }, torso: { pitch: L(0, -18, k) }, head: L(0, -18, k),
       legs: both((sd, sg) => ({ flex: L(12, 22, k), knee: 35, abd: 3, fr: 20 })),
       arms: S => { S.bar = V(0, by, 0); return both((sd, sg) => ({ grip: [sg * .33, by, 0], w: "med", pole: [sg * 1, -.6, .25] })); },
@@ -411,7 +411,7 @@ const EX = {
   "Prostowanie ramion nad głową": { mus: ["triceps"], ph: ["w dół", "w górę"], dur: [1.8, 1.3], cam: { t: [0, 1.12, 0], d: 4.3, yaw: 60, pitch: 6 }, pose: (t, B) => {
     const k = sm(t);
     return { anchor: STAND(B), torso: { pitch: -3 }, head: 4, legs: flatLegs(.13, B.ankZ),
-      arms: S => { const s = S.shMid, c0 = s.clone().add(S.up.clone().multiplyScalar(B.R * .985)).add(S.fwd.clone().multiplyScalar(.2)), c1 = s.clone().add(S.up.clone().multiplyScalar(B.Lua * .95 + .05)).add(S.fwd.clone().multiplyScalar(-B.Lfa * .75)); const c = c0.lerp(c1, k); S.dbc = c.clone().sub(S.up.clone().multiplyScalar(.075));
+      arms: S => { const s = S.shMid, c0 = s.clone().add(S.up.clone().multiplyScalar(B.R * .985)).add(S.fwd.clone().multiplyScalar(.2)), c1 = s.clone().add(S.up.clone().multiplyScalar(B.Lua * .95 + .0)).add(S.fwd.clone().multiplyScalar(-B.Lfa * .8)); const c = c0.lerp(c1, k); S.dbc = c.clone().sub(S.up.clone().multiplyScalar(.075));
         for (let it = 0; it < 2; it++) { let need = 0; for (const off of [-.13, -.09, -.04, 0, .05, .1, .13]) { const py = S.dbc.y + off, bz = S.headBackZ(py, .025); if (bz < 8) { const rad = Math.abs(off) > .075 ? .1 : .02; need = Math.min(need, bz - .022 - rad - S.dbc.z); } }
           if (need < 0 && k > .02) { c.z += need; S.dbc.z += need; } }
         return both((sd, sg) => ({ grip: c.clone().add(S.side.clone().multiplyScalar(sg * .035)), u: S.side.clone().multiplyScalar(-sg).add(S.up.clone().multiplyScalar(.35)), w: "fwd", hand: "cup", pole: [sg * .25, 1, .6] })); },
@@ -476,23 +476,31 @@ const EX = {
   "Wyciskanie nad głowę na maszynie": { mus: ["delts", "triceps"], ph: ["w górę", "w dół"], dur: [1.3, 1.8], cam: { t: [0, 1.1, 0], d: 4.2, yaw: 55, pitch: 8 }, pose: (t, B) => {
     const k = sm(t);
     return { anchor: SEATED(B), pelvis: { pitch: -6 }, torso: { pitch: -8 }, legs: seatLegs(B),
-      arms: S => both((sd, sg) => { const g0 = V(sg * .27, S.sh[sd].y + .06, S.sh[sd].z + .06), g1 = reachUp(S, sd, sg * .2, S.sh[sd].z + .02); return { grip: g0.lerp(g1, k), u: LV([0, .9, -.4], [0, 1, -.1], k), w: "med", pole: LV([sg, -.5, .2], [sg, 0, 0], k) }; }),
+      arms: S => both((sd, sg) => { const g0 = V(sg * .27, S.sh[sd].y + .06, S.sh[sd].z + .06), g1 = reachUp(S, sd, sg * .2, S.sh[sd].z + .02, 1.0); return { grip: g0.lerp(g1, k), u: LV([0, .9, -.4], [0, 1, -.1], k), w: "med", pole: LV([sg, -.5, .2], [sg, 0, 0], k) }; }),
       props: S => [...SEAT(-8, -.2), { id: "col", type: "box", m: "frame", s: [.12, 1.6, .12], c: [0, .8, -.4] },
         ...["l", "r"].flatMap(sd => [{ id: "h" + sd, type: "cyl", m: "dark", r: .018, l: .14, c: S.grip[sd], axis: [1, 0, 0] }, { id: "lv" + sd, type: "rod", a: [S.grip[sd].x * 1.4, 1.5, -.38], b: S.grip[sd].clone().add(V(S.grip[sd].x > 0 ? .07 : -.07, 0, 0)) }])] }; } },
-  "Odwrotne rozpiętki na maszynie": { mus: ["reardelts", "traps"], ph: ["rozłóż", "zbliż"], dur: [1.3, 1.8], fy: 40, cam: { t: [0, 1.05, .1], d: 3.8, yaw: -145, pitch: 12 }, pose: (t, B) => {
+  "Odwrotne rozpiętki na maszynie": { mus: ["reardelts", "traps"], ph: ["rozłóż", "zbliż"], dur: [1.3, 1.8], fy: 140, cam: { t: [0, 1.05, .1], d: 3.9, yaw: -140, pitch: 14 }, pose: (t, B) => {
     const k = sm(t);
     return { anchor: { hip: [0, .6, -.02] }, pelvis: { pitch: 6 }, torso: { pitch: 10 }, head: -5, legs: seatLegs(B),
-      arms: both((sd, sg) => ({ flex: L(80, -12, k), abd: 88, elbow: 12, pr: 180, hand: "bar" })),
-      props: S => [{ id: "seat", type: "box", s: [.46, .1, .44], c: [0, .47, .02] }, { id: "sfr", type: "box", m: "frame", s: [.1, .42, .1], c: [0, .21, .05] }, { id: "pad", type: "box", s: [.36, .55, .1], c: [0, 1.0, .25], rx: 10 }, { id: "col", type: "box", m: "frame", s: [.12, 1.9, .12], c: [0, .95, .42] },
-        ...["l", "r"].flatMap(sd => [{ id: "h" + sd, type: "cyl", m: "dark", r: .018, l: .16, c: S.grip[sd], axis: [0, 1, 0] }])] }; } },
-  "Odwodzenie nóg na maszynie": { mus: ["glutes"], ph: ["rozsuń", "zsuń"], dur: [1.2, 1.7], cam: { t: [0, .75, .2], d: 3.4, yaw: 20, pitch: 22 }, pose: (t, B) => {
+      arms: both((sd, sg) => ({ flex: L(84, -8, k), abd: 88, elbow: 10, pr: 90, hand: "bar" })),
+      props: S => { const piv = sd => V(sd === "l" ? .1 : -.1, S.sh[sd].y + .3, S.sh[sd].z + .1);
+        return [{ id: "seat", type: "box", s: [.46, .1, .44], c: [0, .47, .02] }, { id: "sfr", type: "box", m: "frame", s: [.1, .42, .1], c: [0, .21, .05] }, { id: "pad", type: "box", s: [.34, .55, .1], c: [0, 1.0, .25], rx: 10 },
+          { id: "post", type: "box", m: "frame", s: [.1, .1, 1.0], c: [0, S.sh.l.y + .3, -.25] }, { id: "colb", type: "box", m: "frame", s: [.12, S.sh.l.y + .35, .12], c: [0, (S.sh.l.y + .35) / 2, -.72] }, { id: "pv", type: "cyl", m: "dark", r: .05, l: .14, c: [0, S.sh.l.y + .3, S.sh.l.z + .1], axis: [0, 1, 0] },
+          ...["l", "r"].flatMap(sd => [{ id: "h" + sd, type: "cyl", m: "dark", r: .018, l: .16, c: S.grip[sd], axis: [0, 1, 0] }, { id: "lv" + sd, type: "rod", a: piv(sd), b: S.grip[sd].clone().add(V(0, .08, 0)) }])]; } }; } },
+  "Odwodzenie nóg na maszynie": { mus: ["glutes"], ph: ["rozsuń", "zsuń"], dur: [1.2, 1.7], cam: { t: [0, .7, .2], d: 3.4, yaw: 25, pitch: 24 }, pose: (t, B) => {
     const k = sm(t);
-    return { anchor: SEATED(B), pelvis: { pitch: -14 }, torso: { pitch: -18 }, legs: both((sd, sg) => ({ flex: 80, knee: 85, abd: L(4, 32, k), fr: 0 })), arms: sideHandles,
-      props: S => [...SEAT(-18, -.22), ...["l", "r"].map(sd => ({ id: "p" + sd, type: "cyl", r: .05, l: .32, c: S.knee[sd].clone().add(V(sd === "l" ? .08 : -.08, -.02, -.08)), axis: [0, .2, 1] }))] }; } },
-  "Przywodzenie nóg na maszynie": { mus: ["adductors"], ph: ["zsuń", "rozsuń"], dur: [1.2, 1.7], cam: { t: [0, .75, .2], d: 3.4, yaw: 20, pitch: 22 }, pose: (t, B) => {
+    return { anchor: { hip: [0, .62, 0] }, pelvis: { pitch: -8 }, torso: { pitch: -14 }, legs: both((sd, sg) => ({ flex: 88, knee: 90, abd: L(4, 32, k), fr: 5 })), arms: sideHandles,
+      props: S => [{ id: "seat", type: "box", s: [.46, .1, .5], c: [0, .49, .12] }, { id: "sfr", type: "box", m: "frame", s: [.1, .44, .1], c: [0, .22, .1] }, { id: "back", type: "box", s: [.46, .78, .1], c: [0, .92, -.22], rx: -14 },
+        ...["l", "r"].flatMap(sd => { const sg = sd === "l" ? 1 : -1, h = S.hip[sd], kn = S.knee[sd], th = kn.clone().sub(h), dn = th.clone().normalize(), lat = V(dn.z, 0, -dn.x).multiplyScalar(sg * 1).normalize(), mid = h.clone().lerp(kn, .72).add(lat.clone().multiplyScalar(.11)).add(V(0, .01, 0));
+          const fp = S.ank[sd].clone().add(V(0, -.05, .06));
+          return [{ id: "p" + sd, type: "cyl", r: .045, l: .26, c: mid, axis: dn }, { id: "f" + sd, type: "box", m: "frame", s: [.12, .025, .16], c: fp }, { id: "fa" + sd, type: "rod", r: .015, a: [fp.x, .05, fp.z - .05], b: fp }]; })] }; } },
+  "Przywodzenie nóg na maszynie": { mus: ["adductors"], ph: ["zsuń", "rozsuń"], dur: [1.2, 1.7], cam: { t: [0, .7, .2], d: 3.4, yaw: 25, pitch: 24 }, pose: (t, B) => {
     const k = sm(t);
-    return { anchor: SEATED(B), pelvis: { pitch: -14 }, torso: { pitch: -18 }, legs: both((sd, sg) => ({ flex: 80, knee: 85, abd: L(34, 4, k), fr: 0 })), arms: sideHandles,
-      props: S => [...SEAT(-18, -.22), ...["l", "r"].map(sd => ({ id: "p" + sd, type: "cyl", r: .05, l: .32, c: S.knee[sd].clone().add(V(sd === "l" ? -.075 : .075, -.02, -.08)), axis: [0, .2, 1] }))] }; } },
+    return { anchor: { hip: [0, .62, 0] }, pelvis: { pitch: -8 }, torso: { pitch: -14 }, legs: both((sd, sg) => ({ flex: 88, knee: 90, abd: L(34, 4, k), fr: 5 })), arms: sideHandles,
+      props: S => [{ id: "seat", type: "box", s: [.46, .1, .5], c: [0, .49, .12] }, { id: "sfr", type: "box", m: "frame", s: [.1, .44, .1], c: [0, .22, .1] }, { id: "back", type: "box", s: [.46, .78, .1], c: [0, .92, -.22], rx: -14 },
+        ...["l", "r"].flatMap(sd => { const sg = sd === "l" ? 1 : -1, h = S.hip[sd], kn = S.knee[sd], th = kn.clone().sub(h), dn = th.clone().normalize(), lat = V(dn.z, 0, -dn.x).multiplyScalar(sg * -1).normalize(), mid = h.clone().lerp(kn, .72).add(lat.clone().multiplyScalar(.11)).add(V(0, .01, 0));
+          const fp = S.ank[sd].clone().add(V(0, -.05, .06));
+          return [{ id: "p" + sd, type: "cyl", r: .045, l: .26, c: mid, axis: dn }, { id: "f" + sd, type: "box", m: "frame", s: [.12, .025, .16], c: fp }, { id: "fa" + sd, type: "rod", r: .015, a: [fp.x, .05, fp.z - .05], b: fp }]; })] }; } },
   "Wspięcia na palce siedząc": { mus: ["calves"], ph: ["w górę", "w dół"], dur: [1.1, 1.6], cam: { t: [0, .78, .15], d: 3.7, yaw: 75, pitch: 8 }, pose: (t, B) => {
     const k = sm(t), a = L(-14, 30, k), ball = V(0, .1 + B.ballY, .56), A = ball.clone().sub(B.footVec.clone().applyQuaternion(Rx(a)));
     return { anchor: { hip: [0, A.y + B.Ls * .995 + .005, A.z - B.Lt * .99] }, pelvis: { pitch: -2 }, torso: { pitch: 2 },
@@ -529,8 +537,8 @@ const EX = {
         { id: "back", type: "box", s: [.44, .6, .08], c: S.shMid.clone().sub(S.fwd.clone().multiplyScalar(.15)).sub(S.up.clone().multiplyScalar(.2)), q: S.T },
         ...["l", "r"].map(sd => ({ id: "h" + sd, type: "cyl", m: "dark", r: .02, l: .14, c: S.grip[sd], axis: S.fwd }))] }; } },
   /* --- dodatkowe z listy --- */
-  "Prasa nożna": { mus: ["quads", "glutes"], ph: ["w dół", "w górę"], dur: [1.8, 1.3], fy: 40, cam: { t: [0, .75, .3], d: 3.6, yaw: 80, pitch: 10 }, pose: (t, B) => {
-    const k = sm(t), dv = V(0, .62, .78).normalize(), hip = V(0, .5, 0), dist = L(.83, .42, k), ank = hip.clone().add(dv.clone().multiplyScalar(dist)).add(V(0, -.04, 0));
+  "Prasa nożna": { mus: ["quads", "glutes"], ph: ["w dół", "w górę"], dur: [1.8, 1.3], fy: 40, cam: { t: [0, .8, .35], d: 4.2, yaw: 80, pitch: 10 }, pose: (t, B) => {
+    const k = sm(t), dv = V(0, .62, .78).normalize(), hip = V(0, .5, 0), dist = L(.9, .6, k), ank = hip.clone().add(dv.clone().multiplyScalar(dist)).add(V(0, -.04, 0));
     return { anchor: { hip }, pelvis: { pitch: -55 }, torso: { pitch: -60 }, head: 35,
       legs: both((sd, sg) => ({ ankle: ank.clone().add(V(sg * .14, 0, 0)), pole: [sg * .25, .78, -.62], fp: -128 })),
       arms: both((sd, sg) => ({ grip: [sg * .3, .5, .08], u: [0, -.2, 1], w: "wup", pole: [sg, -.5, -.3] })),
@@ -551,7 +559,7 @@ const EX = {
       props: S => [{ id: "cl", type: "column", c: [1.05, 0, .1], h: 2.2, py: 1.95, pz: 0 }, { id: "cr", type: "column", c: [-1.05, 0, .1], h: 2.2, py: 1.95, pz: 0 }, { id: "c1", type: "line", a: [1.0, 1.95, .1], b: S.grip.l }, { id: "c2", type: "line", a: [-1.0, 1.95, .1], b: S.grip.r }] }; } },
   "Dipy": { mus: ["chest", "triceps"], ph: ["w dół", "w górę"], dur: [1.6, 1.2], cam: { t: [0, 1.25, 0], d: 4, yaw: 60, pitch: 8 }, pose: (t, B) => {
     const k = sm(t), by = 1.2;
-    return { anchor: { shoulder: [0, L(by + B.Rw * .93, by + .12, k), L(.02, -.04, k)] }, pelvis: { pitch: L(6, 18, k) }, torso: { pitch: L(8, 26, k) }, head: -10,
+    return { anchor: { shoulder: [0, L(by + B.Rw * .97, by + .3, k), L(.02, -.06, k)] }, pelvis: { pitch: L(6, 18, k) }, torso: { pitch: L(8, 26, k) }, head: -10,
       legs: both((sd, sg) => ({ flex: L(10, 25, k), knee: 75, abd: 2, fr: 25 })),
       arms: both((sd, sg) => ({ grip: [sg * .26, by, .02], u: [0, -.5, 1], w: "wfwd", pole: [sg * .15, 0, -1] })),
       props: () => [{ id: "dip", type: "dip", x: .26, y: by, z: .1 }] }; } },
