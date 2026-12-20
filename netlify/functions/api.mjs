@@ -24,7 +24,7 @@ const MAX_BODY = 600_000;
 const ID_RE = /^[a-z0-9]{10,32}$/;
 const WID_RE = /^[a-zA-Z0-9_-]{1,40}$/;
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
-const SESSION_DAYS = 120;
+const SESSION_DAYS = 365, SHORT_SESSION_DAYS = 1;
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -71,9 +71,9 @@ export async function handle(req, store) {
     const u = await store.get(s.uk, { type: "json" });
     return u ? { uk: s.uk, user: u, tokenHash: th } : null;
   };
-  const startSession = async (uk) => {
+  const startSession = async (uk, remember = true) => {
     const token = randomId(40);
-    await store.setJSON("session/" + (await sha256(token)), { uk, exp: Date.now() + SESSION_DAYS * 864e5 });
+    await store.setJSON("session/" + (await sha256(token)), { uk, exp: Date.now() + (remember === false ? SHORT_SESSION_DAYS : SESSION_DAYS) * 864e5 });
     return token;
   };
   const pub = (u) => ({ email: u.email, name: u.name });
@@ -90,7 +90,7 @@ export async function handle(req, store) {
       const salt = newSalt(), rsalt = newSalt(), recovery = recoveryCode();
       const user = { email, name, salt, hash: await pbkdf2(pw, salt), rsalt, rhash: await pbkdf2(normCode(recovery), rsalt), plans: [], templates: [], videos: {}, created: Date.now() };
       await store.setJSON(uk, user);
-      return json({ token: await startSession(uk), user: pub(user), recovery }, 201);
+      return json({ token: await startSession(uk, b.remember !== false), user: pub(user), recovery }, 201);
     }
     if ((route === "/api/auth/login" || route === "/api/auth/reset") && req.method === "POST") {
       const b = await readBody(req);
@@ -115,9 +115,9 @@ export async function handle(req, store) {
         user.salt = newSalt(); user.hash = await pbkdf2(pw, user.salt);
         user.rsalt = newSalt(); user.rhash = await pbkdf2(normCode(recovery), user.rsalt);
         await store.setJSON(uk, user);
-        return json({ token: await startSession(uk), user: pub(user), recovery });
+        return json({ token: await startSession(uk, b.remember !== false), user: pub(user), recovery });
       }
-      return json({ token: await startSession(uk), user: pub(user) });
+      return json({ token: await startSession(uk, b.remember !== false), user: pub(user) });
     }
     if (route === "/api/auth/logout" && req.method === "POST") {
       const s = await session(); if (s) await store.delete("session/" + s.tokenHash);

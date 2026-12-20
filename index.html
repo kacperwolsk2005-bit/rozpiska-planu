@@ -165,6 +165,8 @@ details.tbl td.n,details.tbl th.n{text-align:right;font-variant-numeric:tabular-
 .exsearch{max-width:360px;margin-bottom:12px;width:100%}
 .exc .mus{font-size:14px;color:var(--ink2)}
 .exc ul{margin:2px 0 0;padding-left:18px}
+.chk{display:flex;align-items:center;gap:8px;margin:4px 0 2px;font-size:14px;color:var(--ink2);cursor:pointer}
+.chk input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
 .ang{margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:var(--sunk);font-size:14px}
 .ang b{font-weight:700;color:var(--ink)}
 .ang ul{margin:2px 0 0;padding-left:18px}
@@ -449,7 +451,8 @@ const coachKey = () => myEntry()?.key || "";
 const isCloudPlan = () => S.cloud && S.id && !(myEntry()?.local);
 const uiRole = () => (S.role === "coach" && !S.preview) ? "coach" : "athlete";
 const cache = () => { if (S.id) LS.set("rozpiska.data." + S.id, { plan: S.plan, logs: S.logs }); };
-const Auth = { token: LS.get("rozpiska.token", null), user: LS.get("rozpiska.user", null), videos: LS.get("rozpiska.videos", {}) };
+const SS = { get(k) { try { const v = sessionStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} }, del(k) { try { sessionStorage.removeItem(k); } catch {} } };
+const Auth = { token: LS.get("rozpiska.token", null) || SS.get("rozpiska.token"), user: LS.get("rozpiska.user", null) || SS.get("rozpiska.user"), videos: LS.get("rozpiska.videos", {}) };
 const needLogin = () => S.cloud && !Auth.token;
 const pendKey = () => "rozpiska.pending." + S.id;
 const dirtyKey = () => "rozpiska.dirty." + S.id;
@@ -566,16 +569,17 @@ function bindVids(root = document) {
   bindAnims(root);
   $$("details.vid", root).forEach(d => d.ontoggle = () => { const b = $(".vbox", d); if (d.open && !b.firstChild) b.innerHTML = `<iframe src="${b.dataset.src}" title="Film z techniką" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>`; if (!d.open) b.innerHTML = ""; });
 }
-function setAuth(r) {
+function setAuth(r, remember = true) {
   Auth.token = r.token; Auth.user = r.user;
-  LS.set("rozpiska.token", r.token); LS.set("rozpiska.user", r.user);
+  const keep = remember ? LS : SS, drop = remember ? SS : LS;
+  keep.set("rozpiska.token", r.token); keep.set("rozpiska.user", r.user); drop.del("rozpiska.token"); drop.del("rozpiska.user");
 }
 async function syncAccount() {
   if (!S.cloud || !Auth.token) return;
   let me;
   try { me = await api("GET", "/api/me"); }
   catch (e) { if (e.status === 401) { clearAuth(); toast("Sesja wygasła. Zaloguj się ponownie."); } return; }
-  Auth.user = me.user; LS.set("rozpiska.user", me.user);
+  Auth.user = me.user; (LS.get("rozpiska.token", null) ? LS : SS).set("rozpiska.user", me.user);
   Auth.videos = { ...me.videos }; LS.set("rozpiska.videos", Auth.videos);
   const local = mine(), srvIds = new Set(me.plans.map(p => p.id));
   for (const p of local.filter(p => p.key && !p.local && !srvIds.has(p.id))) { try { await api("POST", "/api/plan/claim?id=" + p.id, null, p.key); me.plans.unshift({ id: p.id, name: p.name }); srvIds.add(p.id); } catch {} }
@@ -587,7 +591,7 @@ async function syncAccount() {
 function clearAuth() {
   for (const p of mine().filter(p => !p.local)) LS.del("rozpiska.data." + p.id);
   setMine(mine().filter(p => p.local));
-  Auth.token = null; Auth.user = null; LS.del("rozpiska.token"); LS.del("rozpiska.user");
+  Auth.token = null; Auth.user = null; LS.del("rozpiska.token"); LS.del("rozpiska.user"); SS.del("rozpiska.token"); SS.del("rozpiska.user");
   if (S.role === "coach" && S.plan && !myEntry()) { S.id = null; S.plan = null; S.logs = {}; LS.del("rozpiska.last"); history.replaceState(null, "", location.pathname); }
 }
 async function logout() {
@@ -599,9 +603,9 @@ function saveVideos() { LS.set("rozpiska.videos", Auth.videos); if (Auth.token &
 function authHTML(mode) {
   const m = mode || "login";
   const f = {
-    login: `<form id="af"><label class="f">E-mail<input type="email" name="email" autocomplete="username" required></label><label class="f">Hasło<input type="password" name="password" autocomplete="current-password" required></label><div class="err" id="aerr"></div><button class="btn primary" style="justify-content:center">Zaloguj się</button></form>`,
-    register: `<form id="af"><label class="f">Imię<input name="name" autocomplete="given-name" placeholder="np. Tomek"></label><label class="f">E-mail<input type="email" name="email" autocomplete="username" required></label><label class="f">Hasło (min. 8 znaków)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><div class="err" id="aerr"></div><button class="btn primary" style="justify-content:center">Załóż konto</button></form>`,
-    reset: `<form id="af"><p class="muted small" style="margin:0">Podaj e-mail i kod odzyskiwania, który dostałeś przy zakładaniu konta.</p><label class="f">E-mail<input type="email" name="email" autocomplete="username" required></label><label class="f">Kod odzyskiwania<input name="recovery" placeholder="XXXX-XXXX-XXXX" required></label><label class="f">Nowe hasło (min. 8 znaków)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><div class="err" id="aerr"></div><button class="btn primary" style="justify-content:center">Ustaw nowe hasło</button></form>`
+    login: `<form id="af"><label class="f">E-mail<input type="email" name="email" autocomplete="username" required></label><label class="f">Hasło<input type="password" name="password" autocomplete="current-password" required></label><label class="chk"><input type="checkbox" name="remember" checked> Zapamiętaj mnie na tym urządzeniu</label><div class="err" id="aerr"></div><button class="btn primary" style="justify-content:center">Zaloguj się</button></form>`,
+    register: `<form id="af"><label class="f">Imię<input name="name" autocomplete="given-name" placeholder="np. Tomek"></label><label class="f">E-mail<input type="email" name="email" autocomplete="username" required></label><label class="f">Hasło (min. 8 znaków)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><label class="chk"><input type="checkbox" name="remember" checked> Zapamiętaj mnie na tym urządzeniu</label><div class="err" id="aerr"></div><button class="btn primary" style="justify-content:center">Załóż konto</button></form>`,
+    reset: `<form id="af"><p class="muted small" style="margin:0">Podaj e-mail i kod odzyskiwania, który dostałeś przy zakładaniu konta.</p><label class="f">E-mail<input type="email" name="email" autocomplete="username" required></label><label class="f">Kod odzyskiwania<input name="recovery" placeholder="XXXX-XXXX-XXXX" required></label><label class="f">Nowe hasło (min. 8 znaków)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><label class="chk"><input type="checkbox" name="remember" checked> Zapamiętaj mnie na tym urządzeniu</label><div class="err" id="aerr"></div><button class="btn primary" style="justify-content:center">Ustaw nowe hasło</button></form>`
   }[m];
   return `<div class="panel authbox" id="authbox"><div class="subnav">${[["login", "Logowanie"], ["register", "Załóż konto"], ["reset", "Nie pamiętam hasła"]].map(([k, l]) => `<button type="button" data-am="${k}" aria-pressed="${k === m}">${l}</button>`).join("")}</div>${f}</div>`;
 }
@@ -612,8 +616,9 @@ function bindAuth(root, mode, after) {
     const fd = Object.fromEntries(new FormData(e.target)), btn = $("button.primary", e.target), err = $("#aerr", root);
     btn.disabled = true; err.textContent = "";
     try {
+      const remember = !!fd.remember; fd.remember = remember;
       const r = await api("POST", "/api/auth/" + (mode || "login"), fd, "");
-      setAuth(r);
+      setAuth(r, remember);
       if (r.recovery) await showRecovery(r.recovery, mode === "reset");
       await syncAccount();
       if (after) after(); else { closeDlg(); const nx = Auth.next && myEntry(Auth.next) ? Auth.next : mine().find(p => !p.local)?.id; Auth.next = null; if (!S.plan && nx) await openPlan(nx); else render(); }
