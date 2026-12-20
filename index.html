@@ -639,6 +639,9 @@ function openAccount() {
     <footer><div class="spacer"></div><button class="btn danger" id="aOut">Wyloguj</button></footer></div>`);
   $("#aOut").onclick = logout;
 }
+function loginCoach() {
+  requireLogin(async () => { const nx = mine().find(p => !p.local)?.id || mine()[0]?.id; if (nx) await openPlan(nx); else { S.id = null; S.plan = null; S.logs = {}; history.replaceState(null, "", location.pathname); render(); } renderTop(); });
+}
 function requireLogin(then) {
   if (!needLogin()) return true;
   showDlg(`<div class="dlg"><header><h2>Zaloguj się jako trener</h2><button class="btn ghost" data-close aria-label="Zamknij">✕</button></header><div class="body" id="ldlg">${authHTML("login")}</div></div>`);
@@ -862,14 +865,14 @@ function render() {
 }
 function renderTop() {
   const ctl = $("#topctl"), m = mine(), j = joined();
-  const acct = Auth.token && S.cloud ? `<button class="btn small" id="bAcct" title="Konto">${esc(Auth.user?.name || "Konto")}</button>` : "";
-  if (!m.length && !j.length) { ctl.innerHTML = acct; $("#bAcct") && ($("#bAcct").onclick = openAccount); return; }
+  const acct = !S.cloud ? "" : Auth.token ? `<button class="btn small" id="bAcct" title="Konto">${esc(Auth.user?.name || "Konto")}</button>` : `<button class="btn small" id="bLogin">Zaloguj (trener)</button>`;
+  if (!m.length && !j.length) { ctl.innerHTML = acct; $("#bAcct") && ($("#bAcct").onclick = openAccount); $("#bLogin") && ($("#bLogin").onclick = loginCoach); return; }
   ctl.innerHTML = `<select id="planSel" aria-label="Wybierz plan">
       ${m.length ? `<optgroup label="Moje plany (trener)">${m.map(p => `<option value="${p.id}" ${p.id === S.id ? "selected" : ""}>${esc(p.name || "Plan")}${p.local ? " (w tej przeglądarce)" : ""}</option>`).join("")}</optgroup>` : ""}
       ${j.length ? `<optgroup label="Plany od trenera">${j.map(p => `<option value="${p.id}" ${p.id === S.id ? "selected" : ""}>${esc(p.name || "Plan")}</option>`).join("")}</optgroup>` : ""}
       ${!S.id ? `<option value="" selected>Wybierz plan</option>` : ""}
     </select>${needLogin() ? "" : `<button class="btn small" id="bNew">+ Nowy plan</button>`}${acct}`;
-  $("#bAcct") && ($("#bAcct").onclick = openAccount);
+  $("#bAcct") && ($("#bAcct").onclick = openAccount); $("#bLogin") && ($("#bLogin").onclick = loginCoach);
   $("#planSel").onchange = e => { if (e.target.value) openPlan(e.target.value); };
   $("#bNew") && ($("#bNew").onclick = () => openNewPlan());
 }
