@@ -91,13 +91,24 @@ function makeRig(root, gltf) {
     footVec: J.ball_l.clone().sub(J.foot_l), midZ: (J.foot_l.z + J.ball_l.z) / 2, ballY: J.ball_l.y,
     shOff: mid(J.upperarm_l, J.upperarm_r).sub(mid(J.thigh_l, J.thigh_r))
   };
-  B.R = B.Lua + B.Lfa + .8 * B.Lh; B.Rw = B.Lua + B.Lfa; B.Lleg = B.Lt + B.Ls; B.Lsh = B.shOff.length(); B.shAnk = B.Lsh + B.Lleg;
+  B.R = B.Lua + B.Lfa + .8 * B.Lh; B.headY = J.head.y; B.Rw = B.Lua + B.Lfa; B.Lleg = B.Lt + B.Ls; B.Lsh = B.shOff.length(); B.shAnk = B.Lsh + B.Lleg;
   const RAD = { thigh_l: new Array(12).fill(.06), calf_l: new Array(12).fill(.05) };
   root.traverse(o => { if (!o.isSkinnedMesh || !["skin", "shorts"].includes(o.userData.part)) return;
     const g = o.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pos = g.attributes.position, bn = o.skeleton.bones.map(b => b.name), p = V();
     for (let i = 0; i < pos.count; i++) { let bb = null, bw = 0; for (let k = 0; k < 4; k++) { const w = [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)][k], ix = [si.getX(i), si.getY(i), si.getZ(i), si.getW(i)][k]; if (w > bw) { bw = w; bb = bn[ix]; } }
       if (!RAD[bb] || bw < .5) continue; p.fromBufferAttribute(pos, i); const h = J[bb], ab = Tl[bb].clone().sub(h), u = p.clone().sub(h).dot(ab) / ab.lengthSq(); if (u < 0 || u > 1) continue;
       const c = h.clone().addScaledVector(ab, u); if (Math.abs(p.x - c.x) > .045) continue; const bin = Math.min(11, Math.floor(u * 12)); RAD[bb][bin] = Math.max(RAD[bb][bin], p.z - c.z); } });
+  const HEADP = []; let headTop = 0;
+  root.traverse(o => { if (!o.isMesh) return; const part = o.userData.part; if (!["skin", "hair"].includes(part)) return;
+    const pos = o.geometry.attributes.position, p = V();
+    if (!o.isSkinnedMesh) { for (let i = 0; i < pos.count; i += 4) { p.fromBufferAttribute(pos, i); HEADP.push(p.clone()); headTop = Math.max(headTop, p.y + J.head.y); } return; }
+    const si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight, bn = o.skeleton.bones.map(b => b.name);
+    for (let i = 0; i < pos.count; i += 2) { const ws = [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)], ix = [si.getX(i), si.getY(i), si.getZ(i), si.getW(i)]; let hw = 0; for (let k = 0; k < 4; k++) if (bn[ix[k]] === "head" || bn[ix[k]] === "neck_01") hw += ws[k];
+      if (hw < .6) continue; p.fromBufferAttribute(pos, i); HEADP.push(p.clone().sub(J.head)); headTop = Math.max(headTop, p.y); } });
+  function headFrontZ(y, band = .03) { const hb = bone.head; hb.updateMatrixWorld(true); const hq = hb.getWorldQuaternion(Q()), hp = hb.getWorldPosition(V()); let z = -9; const q = V();
+    for (const p of HEADP) { q.copy(p).applyQuaternion(hq).add(hp); if (Math.abs(q.y - y) < band && Math.abs(q.x) < .09) z = Math.max(z, q.z); } return z; }
+  function headBackZ(y, band = .03) { const hb = bone.head; hb.updateMatrixWorld(true); const hq = hb.getWorldQuaternion(Q()), hp = hb.getWorldPosition(V()); let z = 9; const q = V();
+    for (const p of HEADP) { q.copy(p).applyQuaternion(hq).add(hp); if (Math.abs(q.y - y) < band && Math.abs(q.x) < .1) z = Math.min(z, q.z); } return z; }
   function frontZ(S, y) { let z = -9;
     for (const sd of ["l", "r"]) { if (!S.knee[sd]) continue; for (const [a, b, bn] of [[S.hip[sd], S.knee[sd], "thigh_l"], [S.knee[sd], S.ank[sd], "calf_l"]]) {
       const d = b.clone().sub(a), dn = d.clone().normalize(), n = V(0, dn.z, -dn.y).normalize();
@@ -149,7 +160,7 @@ function makeRig(root, gltf) {
     root.updateMatrixWorld(true);
     const S = { B, P, T: Tq, up: V(0, 1, 0).applyQuaternion(Tq), fwd: V(0, 0, 1).applyQuaternion(Tq), side: V(1, 0, 0).applyQuaternion(Tq), pUp: V(0, 1, 0).applyQuaternion(P), pFwd: V(0, 0, 1).applyQuaternion(P),
       sh: { l: wpos(bone.upperarm_l), r: wpos(bone.upperarm_r) }, hip: { l: wpos(bone.thigh_l), r: wpos(bone.thigh_r) }, grip: {}, palm: {}, ank: {}, knee: {} };
-    S.frontZ = y => frontZ(S, y);
+    S.frontZ = y => frontZ(S, y); S.headFrontZ = headFrontZ; S.headBackZ = headBackZ;
     S.shMid = mid(S.sh.l, S.sh.r); S.hipMid = mid(S.hip.l, S.hip.r);
     /* nogi */
     const legs = typeof sp.legs === "function" ? sp.legs(S) : (sp.legs || {});
@@ -203,7 +214,7 @@ function makeRig(root, gltf) {
     root.updateMatrixWorld(true);
     return S;
   }
-  return { pose, B, J, T: Tl, bone };
+  B.headTop = headTop; return { pose, B, J, T: Tl, bone };
 }
 
 /* ---------- sprzęt ---------- */
@@ -322,11 +333,13 @@ const EX = {
       legs: both((sd, sg) => ({ ankle: [sg * .26, B.ankY, .64], pole: [sg * .4, 1, .3] })),
       arms: S => { const sx = S.shMid; return both((sd, sg) => ({ grip: [sg * L(.17, .32, k), L(sx.y + B.R * .93, sx.y + .04, k), L(sx.z + .02, sx.z + .08, k)], u: [0, .75, -.66], w: "med", pole: [sg * 1, -1, .35] })); },
       props: S => [{ id: "bench", type: "bench", c: [0, .44, -.1], len: 1.25, dir: "z" }, ...dbsAtGrips(S)] }; } },
-  "Wyciskanie żołnierskie": { mus: ["delts", "triceps"], ph: ["w górę", "w dół"], dur: [1.4, 1.8], cam: { t: [0, 1.12, 0], d: 4.4, yaw: 55, pitch: 6 }, pose: (t, B) => {
-    const k = sm(t);
-    return { anchor: STAND(B), torso: { pitch: -2 }, head: L(-6, 3, k), legs: flatLegs(.13, B.ankZ),
-      arms: S => { const s = S.shMid, y = L(s.y + .03, s.y + B.R * .95, k), z = L(s.z + .12, s.z - .01, k); S.bar = V(0, y, z);
-        return both((sd, sg) => ({ grip: [sg * .25, y, z], u: LV([0, .7, -.7], [0, 1, -.25], k), w: "med", pole: LV([sg * .4, -1, .7], [sg * 1, 0, 0], k) })); },
+  "Wyciskanie żołnierskie": { mus: ["delts", "triceps"], ph: ["w górę", "w dół"], dur: [1.5, 1.9], cam: { t: [0, 1.12, 0], d: 4.4, yaw: 55, pitch: 6 }, pose: (t, B) => {
+    const k = t, y0 = B.shY + .035, yT = B.shY + B.R * .95, y = L(y0, yT, k), top = B.headTop + .025;
+    const pass = sm(Math.max(0, Math.min(1, (y - y0) / .08))) * (1 - sm(Math.max(0, Math.min(1, (y - (top - .03)) / .1))));
+    return { anchor: STAND(B), pelvis: { pitch: -2 * pass }, torso: { pitch: -2 - 5 * pass }, head: -16 * pass + 4 * sm(Math.max(0, (k - .85) / .15)), legs: flatLegs(.13, B.ankZ),
+      arms: S => { const z0 = S.shMid.z + .13, zT = S.shMid.z + .0, back = sm(Math.max(0, Math.min(1, (y - top) / .1)));
+        let z = L(z0, zT, back); if (y < top + .02) z = Math.max(z, S.headFrontZ(y) + .032); S.bar = V(0, y, z);
+        return both((sd, sg) => ({ grip: [sg * .25, y, z], u: LV([0, .7, -.7], [0, 1, -.2], sm(k)), w: "med", pole: LV([sg * .4, -1, .7], [sg * 1, 0, 0], sm(k)) })); },
       props: S => [{ id: "bar", type: "bar", c: S.bar }] }; } },
   "Wyciskanie hantli nad głowę": { mus: ["delts", "triceps"], ph: ["w górę", "w dół"], dur: [1.4, 1.8], cam: { t: [0, 1.12, 0], d: 4.4, yaw: 55, pitch: 6 }, pose: (t, B) => {
     const k = sm(t);
@@ -348,9 +361,9 @@ const EX = {
       props: S => [{ id: "bench", type: "bench", c: [.18, .42, .2], len: 1.25, dir: "z", h: .42 }, { id: "dbr", type: "db", c: S.grip.r, axis: S.wvec.r }] }; } },
   "Podciąganie na drążku": { mus: ["lats", "biceps", "traps"], ph: ["w górę", "w dół"], dur: [1.3, 1.9], cam: { t: [0, 1.65, 0], d: 4.6, yaw: 40, pitch: 6 }, pose: (t, B) => {
     const k = sm(t), by = 2.45, sy = L(by - Math.sqrt((B.R * .97) ** 2 - .14 ** 2), by - .13, k);
-    return { anchor: { shoulder: [0, sy, L(.0, -.07, k)] }, pelvis: { pitch: L(0, -6, k) }, torso: { pitch: L(0, -10, k) }, head: L(0, -10, k),
-      legs: both((sd, sg) => ({ flex: 12, knee: 35, abd: 3, fr: 20 })),
-      arms: S => both((sd, sg) => ({ grip: [sg * .33, by, 0], w: "med", pole: [sg * 1, -.6, .25] })),
+    return { anchor: { shoulder: [0, sy, L(.0, -.2, k)] }, pelvis: { pitch: L(0, -9, k) }, torso: { pitch: L(0, -18, k) }, head: L(0, -18, k),
+      legs: both((sd, sg) => ({ flex: L(12, 22, k), knee: 35, abd: 3, fr: 20 })),
+      arms: S => { S.bar = V(0, by, 0); return both((sd, sg) => ({ grip: [sg * .33, by, 0], w: "med", pole: [sg * 1, -.6, .25] })); },
       props: () => [{ id: "pu", type: "pullup", y: by, w: 1.4 }] }; } },
   "Ściąganie drążka do klatki": { mus: ["lats", "biceps"], ph: ["w dół", "w górę"], dur: [1.3, 1.9], cam: { t: [0, 1.15, .1], d: 3.8, yaw: 50, pitch: 10 }, pose: (t, B) => {
     const k = sm(t);
@@ -393,7 +406,9 @@ const EX = {
   "Prostowanie ramion nad głową": { mus: ["triceps"], ph: ["w dół", "w górę"], dur: [1.8, 1.3], cam: { t: [0, 1.12, 0], d: 4.3, yaw: 60, pitch: 6 }, pose: (t, B) => {
     const k = sm(t);
     return { anchor: STAND(B), torso: { pitch: -3 }, head: 4, legs: flatLegs(.13, B.ankZ),
-      arms: S => { const s = S.shMid, c0 = s.clone().add(S.up.clone().multiplyScalar(B.Rw * .97)).add(S.fwd.clone().multiplyScalar(.04)), c1 = s.clone().add(S.up.clone().multiplyScalar(B.Lua * .95 + .05)).add(S.fwd.clone().multiplyScalar(-B.Lfa * .75)); const c = c0.lerp(c1, k); S.dbc = c.clone().sub(S.up.clone().multiplyScalar(.075));
+      arms: S => { const s = S.shMid, c0 = s.clone().add(S.up.clone().multiplyScalar(B.R * .985)).add(S.fwd.clone().multiplyScalar(.2)), c1 = s.clone().add(S.up.clone().multiplyScalar(B.Lua * .95 + .05)).add(S.fwd.clone().multiplyScalar(-B.Lfa * .75)); const c = c0.lerp(c1, k); S.dbc = c.clone().sub(S.up.clone().multiplyScalar(.075));
+        for (let it = 0; it < 2; it++) { let need = 0; for (const off of [-.13, -.09, -.04, 0, .05, .1, .13]) { const py = S.dbc.y + off, bz = S.headBackZ(py, .025); if (bz < 8) { const rad = Math.abs(off) > .075 ? .1 : .02; need = Math.min(need, bz - .022 - rad - S.dbc.z); } }
+          if (need < 0 && k > .02) { c.z += need; S.dbc.z += need; } }
         return both((sd, sg) => ({ grip: c.clone().add(S.side.clone().multiplyScalar(sg * .035)), u: S.side.clone().multiplyScalar(-sg).add(S.up.clone().multiplyScalar(.35)), w: "fwd", hand: "cup", pole: [sg * .25, 1, .6] })); },
       props: S => [{ id: "db", type: "db", r: .1, c: S.dbc, axis: S.up }] }; } },
   "Prostowanie ramion na wyciągu": { mus: ["triceps"], ph: ["w dół", "w górę"], dur: [1.2, 1.8], fy: 35, cam: { t: [0, 1.1, .2], d: 3.8, yaw: 70, pitch: 8 }, pose: (t, B) => {
