@@ -251,6 +251,7 @@ function makeProp(p) {
     case "box": { const b = box(p.s[0], p.s[1], p.s[2], M[p.m || "pad"]); g.add(b); break; }
     case "cyl": { const c = cyl(p.r, p.l, M[p.m || "pad"], 20); g.add(c); break; }
     case "line": { const c = cyl(.006, 1, M.cable, 8); c.position.y = .5; g.add(c); break; }
+    case "rod": { const c = cyl(p.r || .02, 1, M[p.m || "frame"], 12); c.position.y = .5; g.add(c); break; }
     case "pullup": { const w = p.w || 1.4, y = p.y; const b = cyl(.016, w, M.steel, 16); b.rotation.z = Math.PI / 2; b.position.y = y; g.add(b);
       for (const s of [-1, 1]) { const po = box(.07, y + .1, .07, M.frame); po.position.set(s * (w / 2 + .03), (y + .1) / 2, 0); g.add(po); } break; }
     case "column": { const h = p.h || 2.2; const po = box(.12, h, .12, M.frame); po.position.y = h / 2; g.add(po); const st = box(.24, .5, .14, M.iron); st.position.set(0, .35, -.02); g.add(st);
@@ -264,7 +265,7 @@ function makeProp(p) {
   return g;
 }
 function updateProp(o, p) {
-  if (p.type === "line") { const a = toV(p.a), b = toV(p.b), d = b.clone().sub(a); o.position.copy(a); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.clone().normalize()); o.scale.set(1, d.length(), 1); return; }
+  if (p.type === "line" || p.type === "rod") { const a = toV(p.a), b = toV(p.b), d = b.clone().sub(a); o.position.copy(a); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.clone().normalize()); o.scale.set(1, d.length(), 1); return; }
   if (p.c) o.position.copy(toV(p.c));
   if (p.axis) o.quaternion.setFromUnitVectors(p.type === "cyl" ? V(0, 1, 0) : V(1, 0, 0), toV(p.axis).normalize());
   else if (p.down) o.quaternion.setFromUnitVectors(V(0, -1, 0), toV(p.down).normalize());
@@ -283,6 +284,10 @@ const STAND = B => ({ hip: [0, B.hipY - .004, B.ankZ - .02] });
 const hangArmsDB = (S, pr = 90) => both((sd, sg) => ({ flex: 3, abd: 7, elbow: 8, pr, hand: "bar" }));
 const dbsAtGrips = S => ["l", "r"].filter(sd => S.grip[sd]).map(sd => ({ id: "db" + sd, type: "db", c: S.grip[sd], axis: S.wvec[sd] }));
 
+const SEAT = (tilt = -6, z = -.2) => [{ id: "seat", type: "box", s: [.46, .1, .48], c: [0, .47, .1] }, { id: "sfr", type: "box", m: "frame", s: [.1, .42, .1], c: [0, .21, .08] }, { id: "back", type: "box", s: [.46, .78, .1], c: [0, .9, z], rx: tilt }];
+const SEATED = B => ({ hip: [0, .6, 0] });
+const seatLegs = B => both((sd, sg) => ({ ankle: [sg * .17, B.ankY, .44], pole: [sg * .15, .3, 1] }));
+const sideHandles = both((sd, sg) => ({ grip: [sg * .3, .58, .06], u: [0, -.3, 1], w: "wup", pole: [sg, -.5, -.5] }));
 const EX = {
   "Przysiad ze sztangą": { mus: ["quads", "glutes", "adductors"], ph: ["w dół", "w górę"], dur: [2, 1.2], pose: (d, B) => {
     const H = squatHip(B, d, .196), s = lean(B, H, B.midZ + .02);
@@ -448,6 +453,81 @@ const EX = {
       legs: S => both((sd, sg) => ({ ankle: S.hip[sd].clone().sub(S.up.clone().multiplyScalar(B.Lleg * .995)), pole: [0, -1, 0], fr: 10 })),
       arms: both((sd, sg) => ({ grip: [sg * .12, .0, .5 + B.Lfa + .03], u: [-sg * .3, 0, 1], w: "med", hand: "flat", pole: [0, -1, -.4] })),
       props: () => [{ id: "mat", type: "mat", s: [.8, 1.9], c: [0, 0, -.25] }] }; } },
+  /* --- maszyny --- */
+  "Wyciskanie na maszynie": { mus: ["chest", "triceps", "delts"], ph: ["wypchnij", "wróć"], dur: [1.2, 1.8], cam: { t: [0, 1.0, .25], d: 3.8, yaw: 60, pitch: 10 }, pose: (t, B) => {
+    const k = sm(t);
+    return { anchor: SEATED(B), pelvis: { pitch: -6 }, torso: { pitch: -8 }, legs: seatLegs(B),
+      arms: S => both((sd, sg) => ({ grip: [sg * .24, S.sh[sd].y - .1, L(S.sh[sd].z + .14, S.sh[sd].z + B.R * .9, k)], u: [0, 1, .1], w: "med", pole: [sg, -.6, -.4] })),
+      props: S => [...SEAT(-8, -.2), { id: "col", type: "box", m: "frame", s: [.12, 1.7, .12], c: [0, .85, -.4] }, { id: "beam", type: "box", m: "frame", s: [.1, .1, .5], c: [0, 1.68, -.18] },
+        ...["l", "r"].flatMap(sd => [{ id: "h" + sd, type: "cyl", m: "dark", r: .018, l: .14, c: S.grip[sd], axis: [0, 1, 0] }, { id: "lv" + sd, type: "rod", a: [S.grip[sd].x, 1.68, .05], b: S.grip[sd] }])] }; } },
+  "Rozpiętki na maszynie": { mus: ["chest", "delts"], ph: ["zbliż", "rozłóż"], dur: [1.3, 1.8], cam: { t: [0, 1.05, .1], d: 3.8, yaw: 35, pitch: 10 }, pose: (t, B) => {
+    const k = sm(t);
+    return { anchor: SEATED(B), pelvis: { pitch: -4 }, torso: { pitch: -6 }, legs: seatLegs(B),
+      arms: both((sd, sg) => ({ flex: L(-5, 78, k), abd: 88, elbow: 25, pr: 90, hand: "bar" })),
+      props: S => [...SEAT(-6, -.2), { id: "col", type: "box", m: "frame", s: [.12, 1.9, .12], c: [0, .95, -.38] },
+        ...["l", "r"].flatMap(sd => [{ id: "h" + sd, type: "cyl", m: "dark", r: .018, l: .16, c: S.grip[sd], axis: [0, 1, 0] }, { id: "lv" + sd, type: "rod", a: [S.sh[sd].x, S.grip[sd].y + .3, S.sh[sd].z - .05], b: S.grip[sd].clone().add(V(0, .08, 0)) }])] }; } },
+  "Wiosłowanie na wyciągu siedząc": { mus: ["lats", "traps", "biceps"], ph: ["przyciągnij", "oddaj"], dur: [1.2, 1.8], fy: 40, cam: { t: [0, .75, .3], d: 3.7, yaw: 70, pitch: 10 }, pose: (t, B) => {
+    const k = sm(t);
+    return { anchor: { hip: [0, .5, 0] }, pelvis: { pitch: L(8, -4, k) }, torso: { pitch: L(14, -6, k) }, head: -5,
+      legs: both((sd, sg) => ({ ankle: [sg * .14, .26, .62], pole: [sg * .15, 1, .2], fp: -62 })),
+      arms: S => { const a = V(0, S.sh.l.y - .12, S.sh.l.z + B.R * .92), b = S.hipMid.clone().add(S.up.clone().multiplyScalar(.2)).add(S.fwd.clone().multiplyScalar(.14)); const c = a.lerp(b, k); S.h = c;
+        return both((sd, sg) => ({ grip: c.clone().add(V(sg * .03, 0, 0)), u: [0, 0, 1], w: "wup", pole: [sg * .3, -.4, -1] })); },
+      props: S => [{ id: "bench", type: "box", s: [.36, .4, 1.0], c: [0, .2, .1] }, { id: "foot", type: "box", m: "frame", s: [.5, .3, .05], c: [0, .22, .72], rx: -28 }, { id: "col", type: "column", c: [0, 0, 1.0], h: 1.2, py: .28, pz: -.1 }, { id: "cab", type: "line", a: [0, .28, .9], b: S.h }, { id: "vh", type: "cyl", m: "dark", r: .015, l: .1, c: S.h, axis: [0, 0, 1] }] }; } },
+  "Wyciskanie nad głowę na maszynie": { mus: ["delts", "triceps"], ph: ["w górę", "w dół"], dur: [1.3, 1.8], cam: { t: [0, 1.1, 0], d: 4.2, yaw: 55, pitch: 8 }, pose: (t, B) => {
+    const k = sm(t);
+    return { anchor: SEATED(B), pelvis: { pitch: -6 }, torso: { pitch: -8 }, legs: seatLegs(B),
+      arms: S => both((sd, sg) => { const g0 = V(sg * .27, S.sh[sd].y + .06, S.sh[sd].z + .06), g1 = reachUp(S, sd, sg * .2, S.sh[sd].z + .02); return { grip: g0.lerp(g1, k), u: LV([0, .9, -.4], [0, 1, -.1], k), w: "med", pole: LV([sg, -.5, .2], [sg, 0, 0], k) }; }),
+      props: S => [...SEAT(-8, -.2), { id: "col", type: "box", m: "frame", s: [.12, 1.6, .12], c: [0, .8, -.4] },
+        ...["l", "r"].flatMap(sd => [{ id: "h" + sd, type: "cyl", m: "dark", r: .018, l: .14, c: S.grip[sd], axis: [1, 0, 0] }, { id: "lv" + sd, type: "rod", a: [S.grip[sd].x * 1.4, 1.5, -.38], b: S.grip[sd].clone().add(V(S.grip[sd].x > 0 ? .07 : -.07, 0, 0)) }])] }; } },
+  "Odwrotne rozpiętki na maszynie": { mus: ["reardelts", "traps"], ph: ["rozłóż", "zbliż"], dur: [1.3, 1.8], fy: 40, cam: { t: [0, 1.05, .1], d: 3.8, yaw: -145, pitch: 12 }, pose: (t, B) => {
+    const k = sm(t);
+    return { anchor: { hip: [0, .6, -.02] }, pelvis: { pitch: 6 }, torso: { pitch: 10 }, head: -5, legs: seatLegs(B),
+      arms: both((sd, sg) => ({ flex: L(80, -12, k), abd: 88, elbow: 12, pr: 180, hand: "bar" })),
+      props: S => [{ id: "seat", type: "box", s: [.46, .1, .44], c: [0, .47, .02] }, { id: "sfr", type: "box", m: "frame", s: [.1, .42, .1], c: [0, .21, .05] }, { id: "pad", type: "box", s: [.36, .55, .1], c: [0, 1.0, .25], rx: 10 }, { id: "col", type: "box", m: "frame", s: [.12, 1.9, .12], c: [0, .95, .42] },
+        ...["l", "r"].flatMap(sd => [{ id: "h" + sd, type: "cyl", m: "dark", r: .018, l: .16, c: S.grip[sd], axis: [0, 1, 0] }])] }; } },
+  "Odwodzenie nóg na maszynie": { mus: ["glutes"], ph: ["rozsuń", "zsuń"], dur: [1.2, 1.7], cam: { t: [0, .75, .2], d: 3.4, yaw: 20, pitch: 22 }, pose: (t, B) => {
+    const k = sm(t);
+    return { anchor: SEATED(B), pelvis: { pitch: -14 }, torso: { pitch: -18 }, legs: both((sd, sg) => ({ flex: 80, knee: 85, abd: L(4, 32, k), fr: 0 })), arms: sideHandles,
+      props: S => [...SEAT(-18, -.22), ...["l", "r"].map(sd => ({ id: "p" + sd, type: "cyl", r: .05, l: .32, c: S.knee[sd].clone().add(V(sd === "l" ? .08 : -.08, -.02, -.08)), axis: [0, .2, 1] }))] }; } },
+  "Przywodzenie nóg na maszynie": { mus: ["adductors"], ph: ["zsuń", "rozsuń"], dur: [1.2, 1.7], cam: { t: [0, .75, .2], d: 3.4, yaw: 20, pitch: 22 }, pose: (t, B) => {
+    const k = sm(t);
+    return { anchor: SEATED(B), pelvis: { pitch: -14 }, torso: { pitch: -18 }, legs: both((sd, sg) => ({ flex: 80, knee: 85, abd: L(34, 4, k), fr: 0 })), arms: sideHandles,
+      props: S => [...SEAT(-18, -.22), ...["l", "r"].map(sd => ({ id: "p" + sd, type: "cyl", r: .05, l: .32, c: S.knee[sd].clone().add(V(sd === "l" ? -.075 : .075, -.02, -.08)), axis: [0, .2, 1] }))] }; } },
+  "Wspięcia na palce siedząc": { mus: ["calves"], ph: ["w górę", "w dół"], dur: [1.1, 1.6], cam: { t: [0, .78, .15], d: 3.7, yaw: 75, pitch: 8 }, pose: (t, B) => {
+    const k = sm(t), a = L(-14, 30, k), ball = V(0, .1 + B.ballY, .56), A = ball.clone().sub(B.footVec.clone().applyQuaternion(Rx(a)));
+    return { anchor: { hip: [0, A.y + B.Ls * .995 + .005, A.z - B.Lt * .99] }, pelvis: { pitch: -2 }, torso: { pitch: 2 },
+      legs: both((sd, sg) => ({ ball: [sg * .12, ball.y, ball.z], fp: a, pole: [sg * .1, 1, .2] })),
+      arms: S => both((sd, sg) => ({ grip: S.knee[sd].clone().add(V(sg * .1, .1, .02)), u: [0, 0, 1], w: "wup", pole: [sg, -.5, -.3] })),
+      props: S => [{ id: "seat", type: "box", s: [.42, .1, .4], c: [0, S.hipMid.y - .13, .05] }, { id: "sfr", type: "box", m: "frame", s: [.1, .4, .1], c: [0, .2, .05] }, { id: "step", type: "box", m: "iron", s: [.46, .1, .18], c: [0, .05, .62] },
+        { id: "pad", type: "cyl", r: .05, l: .46, c: S.knee.l.clone().add(S.knee.r).multiplyScalar(.5).add(V(0, .07, -.07)), axis: [1, 0, 0] }] }; } },
+  "Przysiad na suwnicy Smitha": { mus: ["quads", "glutes"], ph: ["w dół", "w górę"], dur: [2, 1.2], cam: { t: [0, .95, 0], d: 4.2, yaw: 50, pitch: 8 }, pose: (t, B) => {
+    const d = sm(t) * .92, az = B.ankZ + .1, sh = (2 + 24 * d) * DEG, th = (1 + 105 * d) * DEG, K = V(0, B.ankY + B.Ls * Math.cos(sh), az + B.Ls * Math.sin(sh)), H = V(0, K.y + B.Lt * Math.cos(th), K.z - B.Lt * Math.sin(th)), s = lean(B, H, az - .02) * .9;
+    return { anchor: { hip: H }, pelvis: { pitch: s * .55 }, torso: { pitch: s }, head: -s * .3,
+      legs: both((sd, sg) => ({ ankle: [sg * .17, B.ankY, az], pole: [sg * (.12 + .2 * d), 0, 1] })),
+      arms: S => { const q = Rx(s), bar = S.shMid.clone().add(V(0, .008, -.08).applyQuaternion(q)); S.bar = bar; const u = V(0, 1, -.25).normalize().applyQuaternion(q);
+        return both((sd, sg) => ({ grip: bar.clone().add(V(sg * .33, 0, 0)), u, w: "med", pole: V(sg * .2, -1, -.9).applyQuaternion(q) })); },
+      props: S => [{ id: "bar", type: "bar", c: S.bar, len: 1.5, empty: true }, ...[-1, 1].map(x => ({ id: "rail" + x, type: "box", m: "frame", s: [.06, 2.3, .06], c: [x * .8, 1.15, S.bar.z] })), ...[-1, 1].map(x => ({ id: "plt" + x, type: "cyl", m: "plate", r: .2, l: .05, c: [x * .66, S.bar.y, S.bar.z], axis: [1, 0, 0] }))] }; } },
+  "Hack przysiad": { mus: ["quads", "glutes"], ph: ["w dół", "w górę"], dur: [2, 1.2], cam: { t: [0, .9, -.1], d: 4.2, yaw: 75, pitch: 8 }, pose: (t, B) => {
+    const k = sm(t), u = V(0, Math.cos(25 * DEG), -Math.sin(25 * DEG)), A = V(0, .14, .2), H = A.clone().add(u.clone().multiplyScalar(L(.84, .4, k))).add(V(0, 0, -.12 * k));
+    return { anchor: { hip: H }, pelvis: { pitch: -18 }, torso: { pitch: -25 }, head: 5,
+      legs: both((sd, sg) => ({ ankle: [sg * .15, A.y, A.z], pole: [sg * .2, .2, 1], fp: -18 })),
+      arms: S => both((sd, sg) => ({ grip: S.sh[sd].clone().add(S.up.clone().multiplyScalar(.06)).add(S.fwd.clone().multiplyScalar(.12)).add(V(sg * .1, 0, 0)), u: S.up.clone(), w: "med", pole: [sg, -1, .2] })),
+      props: S => { const q = Rx(-25), bc = S.shMid.clone().sub(S.fwd.clone().multiplyScalar(.13)).sub(S.up.clone().multiplyScalar(.32));
+        return [{ id: "back", type: "box", s: [.46, .95, .08], c: bc, q }, ...["l", "r"].map(sd => ({ id: "sp" + sd, type: "cyl", r: .05, l: .2, c: S.sh[sd].clone().add(S.up.clone().multiplyScalar(.09)).add(S.fwd.clone().multiplyScalar(.02)), axis: S.fwd })),
+          { id: "plat", type: "box", m: "frame", s: [.62, .05, .5], c: [0, .07, .3], rx: -18 }, ...[-1, 1].map(x => ({ id: "rail" + x, type: "box", m: "iron", s: [.06, 1.9, .06], c: [x * .36, .95, -.33], rx: -25 }))]; } }; } },
+  "Uginanie ramion na modlitewniku": { mus: ["biceps", "forearms"], ph: ["w górę", "w dół"], dur: [1.2, 1.8], cam: { t: [0, 1.0, .2], d: 3.6, yaw: 70, pitch: 10 }, pose: (t, B) => {
+    const k = sm(t);
+    return { anchor: SEATED(B), pelvis: { pitch: 4 }, torso: { pitch: 10 }, head: -8, legs: seatLegs(B),
+      arms: both((sd, sg) => ({ flex: 50, abd: 10, elbow: L(12, 125, k), pr: 6, hand: "bar" })),
+      props: S => { const b = S.grip.l.clone().add(S.grip.r).multiplyScalar(.5), pc = S.shMid.clone().add(S.fwd.clone().multiplyScalar(.12)).add(S.up.clone().multiplyScalar(-.21));
+        return [{ id: "seat", type: "box", s: [.42, .1, .4], c: [0, .47, .05] }, { id: "sfr", type: "box", m: "frame", s: [.1, .42, .1], c: [0, .21, .05] }, { id: "pad", type: "box", s: [.55, .06, .34], c: pc, q: qm(Rx(50)) }, { id: "pst", type: "box", m: "frame", s: [.08, pc.y - .1, .08], c: [0, (pc.y - .1) / 2, pc.z + .05] }, { id: "bar", type: "bar", c: b, len: .9, empty: true }]; } }; } },
+  "Brzuszki na maszynie": { mus: ["abs"], ph: ["zwiń", "wróć"], dur: [1.2, 1.7], cam: { t: [0, .95, .1], d: 3.6, yaw: 75, pitch: 10 }, pose: (t, B) => {
+    const k = sm(t);
+    return { anchor: SEATED(B), pelvis: { pitch: -4 }, torso: { pitch: L(-4, 34, k) }, head: L(0, 14, k), legs: seatLegs(B),
+      arms: S => both((sd, sg) => ({ grip: S.sh[sd].clone().add(S.up.clone().multiplyScalar(.1)).add(S.fwd.clone().multiplyScalar(.06)).add(V(-sg * .06, 0, 0)), u: S.up.clone(), w: "fwd", pole: [sg, -.6, .3] })),
+      props: S => [{ id: "seat", type: "box", s: [.46, .1, .48], c: [0, .47, .1] }, { id: "sfr", type: "box", m: "frame", s: [.1, .42, .1], c: [0, .21, .08] },
+        { id: "back", type: "box", s: [.44, .6, .08], c: S.shMid.clone().sub(S.fwd.clone().multiplyScalar(.15)).sub(S.up.clone().multiplyScalar(.2)), q: S.T },
+        ...["l", "r"].map(sd => ({ id: "h" + sd, type: "cyl", m: "dark", r: .02, l: .14, c: S.grip[sd], axis: S.fwd }))] }; } },
   /* --- dodatkowe z listy --- */
   "Prasa nożna": { mus: ["quads", "glutes"], ph: ["w dół", "w górę"], dur: [1.8, 1.3], fy: 40, cam: { t: [0, .75, .3], d: 3.6, yaw: 80, pitch: 10 }, pose: (t, B) => {
     const k = sm(t), dv = V(0, .62, .78).normalize(), hip = V(0, .5, 0), dist = L(.83, .42, k), ank = hip.clone().add(dv.clone().multiplyScalar(dist)).add(V(0, -.04, 0));

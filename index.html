@@ -397,6 +397,18 @@ const EXLIB = {
   "Pompki": { m: "klatka, triceps, przód barku", c: ["Ciało w jednej linii.", "Klatka prawie do podłogi."], e: "opadające biodra." },
   "Face pull": { m: "tył barku, rotatory", c: ["Linka do czoła, łokcie wysoko.", "Na końcu obróć ręce na zewnątrz."], e: "za duży ciężar." },
   "Kettlebell swing": { m: "pośladki, tył uda", c: ["Ruch z bioder, nie przysiad.", "Ręce jak liny."], e: "podnoszenie ciężaru rękami." },
+  "Wyciskanie na maszynie": { m: "klatka, triceps, przód barku", c: ["Ustaw siedzisko tak, żeby uchwyty były na wysokości środka klatki.", "Łopatki ściągnięte, plecy przy oparciu.", "Wypychaj do prawie pełnego wyprostu, wracaj powoli."], e: "odrywanie pleców od oparcia, unoszenie barków." },
+  "Rozpiętki na maszynie": { m: "klatka, przód barku", c: ["Łokcie lekko ugięte i nieruchome przez cały ruch.", "Zbliżaj ramiona przed sobą, myśl o ściskaniu klatki.", "Rozciągnij się na powrocie, ale bez bólu w barku."], e: "zginanie łokci jak przy wyciskaniu." },
+  "Wiosłowanie na wyciągu siedząc": { m: "najszersze grzbietu, czworoboczne, biceps", c: ["Tułów prawie pionowo, lekkie pochylenie na starcie.", "Ciągnij łokciami do bioder i ściągnij łopatki.", "Na powrocie pozwól łopatkom się rozsunąć."], e: "bujanie tułowiem, ciągnięcie samymi rękami." },
+  "Wyciskanie nad głowę na maszynie": { m: "barki, triceps", c: ["Uchwyty startują na wysokości barków.", "Wypychaj w górę, plecy cały czas przy oparciu."], e: "wyginanie się w lędźwiach." },
+  "Odwrotne rozpiętki na maszynie": { m: "tył barków, czworoboczne", c: ["Siedź przodem do oparcia, ręce na wysokości barków.", "Prowadź ręce szeroko na boki, łokcie lekko ugięte."], e: "za duży ciężar i szarpanie tułowiem." },
+  "Odwodzenie nóg na maszynie": { m: "pośladki (pośladek średni)", c: ["Siedź prosto, rozsuwaj kolana płynnym ruchem.", "Krótka pauza w pełnym rozsunięciu."], e: "odbijanie ciężaru." },
+  "Przywodzenie nóg na maszynie": { m: "przywodziciele uda", c: ["Zacznij od rozstawu, który nie ciągnie w pachwinie.", "Zsuwaj kolana powoli, bez odbijania."], e: "zbyt szeroki rozstaw na start." },
+  "Wspięcia na palce siedząc": { m: "łydki (mięsień płaszczkowaty)", c: ["Kolana pod wałkiem, przodostopie na krawędzi stopnia.", "Pełny zakres: pięty nisko, potem wysoko na palce i krótka pauza."], e: "sprężynowanie bez pauzy." },
+  "Przysiad na suwnicy Smitha": { m: "czworogłowe, pośladki", c: ["Stopy trochę przed sztangą, na szerokość barków.", "Schodź prosto w dół, kolana w linii palców."], e: "płytki zakres, odrywanie pięt." },
+  "Hack przysiad": { m: "czworogłowe, pośladki", c: ["Plecy i barki przy oparciu przez cały ruch.", "Stopy na szerokość bioder, schodź głęboko."], e: "odrywanie pleców od oparcia i pięt od platformy." },
+  "Uginanie ramion na modlitewniku": { m: "biceps, przedramiona", c: ["Tył ramion płasko na pulpicie.", "Prostuj prawie do końca, wracaj powoli."], e: "unoszenie łokci z pulpitu." },
+  "Brzuszki na maszynie": { m: "mięśnie brzucha", c: ["Zwijaj tułów, zbliżając żebra do miednicy.", "Ruch z brzucha, nie z rąk."], e: "ciągnięcie rękami, szarpanie." },
   "Plank": { m: "mięśnie brzucha", c: ["Napnij brzuch i pośladki, ciało w linii.", "Lepiej 20–40 s porządnie niż długo byle jak."], e: "opadające biodra." }
 };
 const EXERCISES = [...Object.keys(EXLIB), "Prasa nożna", "Wyprosty nóg na maszynie", "Rozpiętki na wyciągu", "Dipy", "Spacer farmera", "Plank boczny", "Dead bug", "Pallof press"];
@@ -511,12 +523,12 @@ function embedURL(u) {
   } catch {}
   return null;
 }
-const ANIMEX = ["Przysiad ze sztangą", "Przysiad goblet", "Martwy ciąg", "Martwy ciąg rumuński", "Wyciskanie sztangi leżąc", "Wyciskanie hantli leżąc", "Wyciskanie żołnierskie", "Wyciskanie hantli nad głowę", "Wiosłowanie sztangą", "Wiosłowanie hantlem", "Podciąganie na drążku", "Ściąganie drążka do klatki", "Bułgarski przysiad", "Wykroki", "Hip thrust", "Uginanie nóg siedząc", "Uginanie nóg leżąc", "Prostowanie ramion nad głową", "Prostowanie ramion na wyciągu", "Uginanie ramion z hantlami", "Wspięcia na palce", "Pompki", "Face pull", "Kettlebell swing", "Plank", "Prasa nożna", "Wyprosty nóg na maszynie", "Rozpiętki na wyciągu", "Dipy", "Spacer farmera", "Plank boczny", "Dead bug", "Pallof press"];
+const ANIMEX = ["Przysiad ze sztangą", "Przysiad goblet", "Martwy ciąg", "Martwy ciąg rumuński", "Wyciskanie sztangi leżąc", "Wyciskanie hantli leżąc", "Wyciskanie żołnierskie", "Wyciskanie hantli nad głowę", "Wiosłowanie sztangą", "Wiosłowanie hantlem", "Podciąganie na drążku", "Ściąganie drążka do klatki", "Bułgarski przysiad", "Wykroki", "Hip thrust", "Uginanie nóg siedząc", "Uginanie nóg leżąc", "Prostowanie ramion nad głową", "Prostowanie ramion na wyciągu", "Uginanie ramion z hantlami", "Wspięcia na palce", "Pompki", "Face pull", "Kettlebell swing", "Plank", "Wyciskanie na maszynie", "Rozpiętki na maszynie", "Wiosłowanie na wyciągu siedząc", "Wyciskanie nad głowę na maszynie", "Odwrotne rozpiętki na maszynie", "Odwodzenie nóg na maszynie", "Przywodzenie nóg na maszynie", "Wspięcia na palce siedząc", "Przysiad na suwnicy Smitha", "Hack przysiad", "Uginanie ramion na modlitewniku", "Brzuszki na maszynie", "Prasa nożna", "Wyprosty nóg na maszynie", "Rozpiętki na wyciągu", "Dipy", "Spacer farmera", "Plank boczny", "Dead bug", "Pallof press"];
 const animName = name => { const n = (name || "").trim().toLowerCase(); return ANIMEX.find(k => k.toLowerCase() === n) || null; };
 function animHTML(name) { const k = animName(name); return k ? `<details class="anim"><summary>▶ Animacja ruchu</summary><div class="abox" data-ex="${esc(k)}"></div></details>` : ""; }
 let animLoad = null;
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
-function ensureAnim() { if (!animLoad) animLoad = (window.THREE ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js")).then(() => THREE.GLTFLoader ? 0 : loadScript("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js")).then(() => loadScript("anim.js?v=7")).catch(e => { animLoad = null; throw e; }); return animLoad; }
+function ensureAnim() { if (!animLoad) animLoad = (window.THREE ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js")).then(() => THREE.GLTFLoader ? 0 : loadScript("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js")).then(() => loadScript("anim.js?v=8")).catch(e => { animLoad = null; throw e; }); return animLoad; }
 function bindAnims(root = document) {
   $$("details.anim", root).forEach(d => d.ontoggle = () => {
     const b = $(".abox", d);
