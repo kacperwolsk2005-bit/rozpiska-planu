@@ -618,21 +618,23 @@ function mount(el, name, opts = {}) {
   const LS_ = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
   let av = opts.avatar || LS_.get("rozpiska.avatar") || "trener";
   el.innerHTML = `<div class="anv"><div class="anv-top"><div class="anv-seg" role="group" aria-label="Postać"><button type="button" data-av="trener">Trener</button><button type="button" data-av="zwykly">Zwykły człowiek</button></div><span class="anv-st">Wczytywanie…</span></div>
-  <div class="anv-c" aria-label="Animacja ćwiczenia ${name}. Przeciągnij, żeby obrócić." role="img"></div>
-  <div class="anv-bot"><button type="button" class="anv-pp" aria-label="Pauza">❚❚</button><span class="anv-ph"></span><span class="anv-sp"></span><button type="button" data-v="side">Bok</button><button type="button" data-v="front">Przód</button></div>
+  <div class="anv-c" aria-label="Animacja ćwiczenia ${name}. Przeciągnij, żeby obrócić." role="img"><span class="anv-hint">↔ Przeciągnij, żeby obrócić</span></div>
+  <div class="anv-bot"><button type="button" class="anv-pp" aria-label="Pauza">❚❚</button><span class="anv-ph"></span><span class="anv-sp"></span><button type="button" class="anv-360" aria-pressed="false" title="Obracaj dookoła">360°</button><button type="button" data-v="side">Bok</button><button type="button" data-v="front">Przód</button></div>
   <div class="anv-m"><i></i>Pracują: ${(ex.mus || []).map(m => MUSPL[m]).join(", ")}</div></div>`;
   const box_ = el.querySelector(".anv-c"), stEl = el.querySelector(".anv-st"), phEl = el.querySelector(".anv-ph"), pp = el.querySelector(".anv-pp");
   box_.appendChild(st.R.domElement); st.R.domElement.style.cssText = "width:100%;height:100%;display:block;touch-action:pan-y";
-  const cam0 = Object.assign({ t: [0, .9, 0], d: 3.7, yaw: 55, pitch: 8 }, ex.cam || {}); let yaw = cam0.yaw, run = true, t0 = performance.now(), pauseAt = 0, mo = null, lastT = -1;
+  const cam0 = Object.assign({ t: [0, .9, 0], d: 3.7, yaw: 55, pitch: 8 }, ex.cam || {}); let yaw = cam0.yaw, pitch = cam0.pitch, spin = false, lastNow = 0, run = true, t0 = performance.now(), pauseAt = 0, mo = null, lastT = -1;
   const cur = st.cur = { el, name, alive: true };
   const setAv = a => { av = a; LS_.set("rozpiska.avatar", a); el.querySelectorAll("[data-av]").forEach(b => b.setAttribute("aria-pressed", b.dataset.av === a)); stEl.textContent = "Wczytywanie…";
     loadModel(a).then(m => { if (!cur.alive || av !== a) return; if (mo) st.scene.remove(mo.root); mo = m; st.scene.add(m.root); setHL(m, name, .42); lastT = -1; stEl.textContent = ""; }).catch(() => { stEl.textContent = "Nie udało się wczytać postaci."; }); };
   el.querySelectorAll("[data-av]").forEach(b => b.onclick = () => setAv(b.dataset.av));
-  el.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { yaw = b.dataset.v === "side" ? (cam0.yaw < 0 ? -90 : 90) : (ex.fy || 0); });
+  const b360 = el.querySelector(".anv-360"), hint = el.querySelector(".anv-hint"), setSpin = v => { spin = v; b360.setAttribute("aria-pressed", v); };
+  b360.onclick = () => { setSpin(!spin); if (hint) hint.style.opacity = 0; };
+  el.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { setSpin(false); pitch = cam0.pitch; yaw = b.dataset.v === "side" ? (cam0.yaw < 0 ? -90 : 90) : (ex.fy || 0); });
   pp.onclick = () => { run = !run; if (run) t0 += performance.now() - pauseAt; else pauseAt = performance.now(); pp.textContent = run ? "❚❚" : "▶"; pp.setAttribute("aria-label", run ? "Pauza" : "Odtwórz"); };
   let drag = null; const cv = st.R.domElement;
-  cv.onpointerdown = e => { drag = { x: e.clientX, y0: yaw }; cv.setPointerCapture(e.pointerId); };
-  cv.onpointermove = e => { if (drag) yaw = drag.y0 - (e.clientX - drag.x) * .5; };
+  cv.onpointerdown = e => { drag = { x: e.clientX, y: e.clientY, y0: yaw, p0: pitch, m: e.pointerType === "mouse" }; setSpin(false); if (hint) hint.style.opacity = 0; cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove = e => { if (!drag) return; yaw = drag.y0 - (e.clientX - drag.x) * .5; if (drag.m) pitch = Math.max(-5, Math.min(65, drag.p0 + (e.clientY - drag.y) * .3)); };
   cv.onpointerup = cv.onpointercancel = () => { drag = null; };
   st.props.clear(); const propObjs = {};
   const [d1, d2] = ex.dur || [1.5, 1.5], hold = ex.cycle ? 0 : .35, per = d1 + d2 + 2 * hold, ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
@@ -640,6 +642,7 @@ function mount(el, name, opts = {}) {
   function frame(now) {
     if (!cur.alive) return;
     if (!document.body.contains(el)) { cur.stop(); return; }
+    const dt = lastNow ? Math.min(.1, (now - lastNow) / 1000) : 0; lastNow = now; if (spin && !drag) yaw += dt * 30;
     const w = box_.clientWidth, h = box_.clientHeight;
     if (w && h && (cv.width !== Math.round(w * st.R.getPixelRatio()) || cv.height !== Math.round(h * st.R.getPixelRatio()))) { st.R.setSize(w, h, false); st.cam.aspect = w / h; st.cam.updateProjectionMatrix(); }
     if (mo) {
@@ -652,7 +655,7 @@ function mount(el, name, opts = {}) {
       }
       phEl.textContent = p;
     }
-    const c = cam0, ty = toV(c.t), r = c.d, yw = yaw * DEG, pt = c.pitch * DEG;
+    const c = cam0, ty = toV(c.t), r = c.d, yw = yaw * DEG, pt = pitch * DEG;
     st.cam.position.set(ty.x + r * Math.sin(yw) * Math.cos(pt), ty.y + r * Math.sin(pt), ty.z + r * Math.cos(yw) * Math.cos(pt)); st.cam.lookAt(ty);
     if (w && h) st.R.render(st.scene, st.cam);
     st.raf = requestAnimationFrame(frame);
