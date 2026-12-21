@@ -358,11 +358,12 @@ const EX = {
       props: S => [{ id: "bar", type: "bar", c: S.bar }] }; } },
   "Wiosłowanie hantlem": { mus: ["lats", "traps", "biceps"], ph: ["w górę", "w dół"], dur: [1.2, 1.8], cam: { t: [0, .7, .15], d: 3.2, yaw: -65, pitch: 14 }, pose: (t, B) => {
     const k = sm(t);
-    return { anchor: { hip: [0, .9, 0] }, pelvis: { pitch: 72, roll: -4 }, torso: { pitch: 80 }, head: -20,
+    return { anchor: { hip: [0, .9, 0] }, pelvis: { pitch: 72, roll: -4 }, torso: { pitch: 80 }, head: -12,
       legs: { l: { ankle: [.16, .47, -.42], pole: [0, -1, .3], fr: 80 }, r: { ankle: [-.3, B.ankY, .05], pole: [-.2, 0, 1] } },
-      arms: S => { const a = hang(S, "r", S.sh.r.x - .01, S.sh.r.z), b = S.sh.r.clone().add(V(.01, -.2, -.24)); return {
+      arms: S => { const s = S.sh.r, a = hang(S, "r", s.x - .01, s.z + .01, .997), b = s.clone().add(V(.02, -.27, -.29)), m = s.clone().add(V(-.01, -.4, -.12));
+        const g = k < .5 ? a.clone().lerp(m, k * 2) : m.clone().lerp(b, k * 2 - 1); if (k > .2 && k < .8) { const q = 1 - Math.abs(k - .5) / .3; g.lerp(a.clone().lerp(b, k), -.15 * q); } return {
         l: { grip: [S.sh.l.x + .03, .45, S.sh.l.z + .04], u: [0, 0, 1], w: "med", hand: "flat", pole: [.3, .2, -1] },
-        r: { grip: a.lerp(b, k), w: "wfwd", pole: [-.2, 1, -.6] } }; },
+        r: { grip: g, w: "wfwd", pole: [-.12, .6, -1] } }; },
       props: S => [{ id: "bench", type: "bench", c: [.18, .42, .2], len: 1.25, dir: "z", h: .42 }, { id: "dbr", type: "db", c: S.grip.r, axis: S.wvec.r }] }; } },
   "Podciąganie na drążku": { mus: ["lats", "biceps", "traps"], ph: ["w górę", "w dół"], dur: [1.3, 1.9], cam: { t: [0, 1.65, 0], d: 4.6, yaw: 40, pitch: 6 }, pose: (t, B) => {
     const k = sm(t), by = 2.45, sy = L(by - Math.sqrt((B.R * .99) ** 2 - .14 ** 2), by - .13, k);
